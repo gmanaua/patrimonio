@@ -129,6 +129,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .pt .tabs{margin-left:auto;display:flex;gap:2px;background:var(--bg);border-radius:8px;padding:2px}
 .pt .tabs button{border:0;background:none;color:var(--muted);padding:2px 9px;font-size:12px;font-weight:500;border-radius:6px;cursor:pointer}
 .pt .tabs button[aria-pressed=true]{background:var(--card);color:var(--blue);box-shadow:0 1px 2px rgba(17,17,17,.08)}
+/* benchmark picker next to the period tabs: the menu is a popover, so the panel's overflow does not clip it */
+.cmp-btn{flex:none;font:inherit;font-size:12px;font-weight:500;color:var(--muted);background:var(--bg);border:0;border-radius:8px;padding:4px 9px;cursor:pointer;white-space:nowrap}
+.cmp-btn[aria-expanded=true],.cmp-btn.on{color:var(--blue)}
+.cmp-menu{margin:0;inset:auto;position:fixed;min-width:190px;padding:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(17,17,17,.18)}
+.cmp-menu label{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+.cmp-menu label:hover{background:var(--bg)}
+.cmp-menu input{margin:0;accent-color:var(--blue)}
+.cmp-menu i{width:16px;height:0;border-top:2px dashed var(--c);margin-left:auto}
+.cmp-menu small{display:block;color:var(--muted);font-size:11px;padding:6px 8px 2px;max-width:220px;white-space:normal}
+.cmp-menu button{font:inherit;font-size:12px;color:var(--blue);background:none;border:0;padding:4px 8px;cursor:pointer}
 .pt .filters{margin-left:auto;display:flex;gap:6px}
 .pt .filters select{font:inherit;font-size:12px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 6px;max-width:150px;cursor:pointer}
 .pb{flex:1;min-height:0;overflow:hidden;padding:6px 16px 14px;position:relative}
@@ -277,7 +287,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
   <section class="screen" id="scr-rend" aria-label="Rendimiento">
     <div class="tiles">
-      <article class="panel w4 h3"><div class="pt"><h2 id="tTr">Rentabilidad acumulada</h2><div class="tabs" id="periods" role="group" aria-label="Periodo"></div></div><div class="pb chart"><canvas id="chTr"></canvas></div></article>
+      <article class="panel w4 h3"><div class="pt"><h2 id="tTr">Rentabilidad acumulada</h2><div class="tabs" id="periods" role="group" aria-label="Periodo"></div><button type="button" class="cmp-btn" id="cmpBtn" popovertarget="cmpMenu" aria-haspopup="true" hidden>Índices</button><div id="cmpMenu" class="cmp-menu" popover></div></div><div class="pb chart"><canvas id="chTr"></canvas></div></article>
       <article class="panel w2 h4"><div class="pt"><h2>Rendimiento</h2></div><div class="pb"><div class="stats" id="statRend"></div></div></article>
       <article class="panel w4 h1"><div class="pt"><h2>Por mes · * en curso</h2></div><div class="pb chart"><canvas id="chMonth"></canvas></div></article>
       <article class="panel w4 h1"><div class="pt"><h2>Caída desde máximos</h2></div><div class="pb chart"><canvas id="chDD"></canvas></div></article>
@@ -715,8 +725,53 @@ function drawReturns() {
   if (start) w.forEach((p, i) => { if (p.d <= start) i0 = i });
   const s = w.slice(i0), r = s.map(p => p.g / s[0].g - 1), last = r.at(-1);
   $('tTr').textContent = `Rentabilidad acumulada ${strip(sign(last, pct))}`;
-  chart('chTr', {type: 'line', data: {labels: s.map(p => dstr(p.d)), datasets: [area(r, last >= 0 ? C.up : C.dn)]}, options: base(pct)});
+  // chosen benchmarks: dashed lines over the same period, each in its own fixed color
+  const picked = IDX.map((x, j) => [x, j]).filter(([x]) => cmp.has(x.clave));
+  const mine = {...area(r, last >= 0 ? C.up : C.dn), label: picked.length ? 'Tu cartera' : '', order: 0};
+  const bench = picked.map(([x, j]) => ({label: x.nombre, data: s.map(p => p.ix[j] / s[0].ix[j] - 1), borderColor: CMP_COLORS[j % CMP_COLORS.length],
+    borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 3, fill: false, tension: .3, order: 1}));
+  const opt = base(pct);
+  if (bench.length) {
+    opt.plugins.legend = {display: true, position: 'top', align: 'end', labels: {boxWidth: 14, boxHeight: 0, font: {size: 11}}};
+    opt.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${strip(sign(c.parsed.y, pct))}`;
+  }
+  chart('chTr', {type: 'line', data: {labels: s.map(p => dstr(p.d)), datasets: [mine, ...bench]}, options: opt});
 }
+
+// ---------- benchmark picker ("Índices" next to the period tabs) ----------
+const CMP_STORE = 'patrimonio-indices';
+const CMP_COLORS = ['#3872FF', '#F2A93B', '#9B6BFF', '#1FB5C9', '#E2589B', '#B8875A', '#7F8BA6', '#C9B43A'];
+let cmp = new Set((() => { try { return JSON.parse(localStorage.getItem(CMP_STORE)) || [] } catch { return [] } })());
+function drawCmpMenu() {
+  const btn = $('cmpBtn'), menu = $('cmpMenu');
+  btn.hidden = !IDX.length;
+  if (!IDX.length) return;
+  const n = IDX.filter(x => cmp.has(x.clave)).length;
+  btn.textContent = n ? `Índices · ${n}` : 'Índices';
+  btn.classList.toggle('on', n > 0);
+  menu.innerHTML = IDX.map((x, j) => `<label><input type="checkbox" value="${x.clave}"${cmp.has(x.clave) ? ' checked' : ''}>${x.nombre}<i style="--c:${CMP_COLORS[j % CMP_COLORS.length]}"></i></label>`).join('')
+    + (n ? '<button type="button" data-clear>Quitar todos</button>' : '')
+    + '<small>En euros. MSCI, S&amp;P 500, Nasdaq y Euro Stoxx con dividendos reinvertidos (ETF de acumulación); IBEX 35 y Nikkei 225 sin dividendos.</small>';
+}
+$('cmpMenu').addEventListener('change', e => {
+  if (e.target.checked) cmp.add(e.target.value); else cmp.delete(e.target.value);
+  try { localStorage.setItem(CMP_STORE, JSON.stringify([...cmp])) } catch {}
+  drawCmpMenu(); drawReturns();
+});
+$('cmpMenu').addEventListener('click', e => {
+  if (!e.target.closest('[data-clear]')) return;
+  cmp.clear();
+  try { localStorage.setItem(CMP_STORE, '[]') } catch {}
+  drawCmpMenu(); drawReturns();
+});
+// place the menu under the button, kept inside the window
+$('cmpMenu').addEventListener('toggle', e => {
+  $('cmpBtn').setAttribute('aria-expanded', e.newState === 'open');
+  if (e.newState !== 'open') return;
+  const b = $('cmpBtn').getBoundingClientRect(), m = $('cmpMenu');
+  m.style.top = Math.min(b.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px';
+  m.style.left = Math.max(8, Math.min(b.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + 'px';
+});
 
 // green/red with intensity growing with the size of the gain/loss (saturates at ±30 %)
 const pnlColor = r => C[r >= 0 ? 'up' : 'dn'] + Math.round((0.3 + Math.min(Math.abs(r) / 0.3, 1) * 0.7) * 255).toString(16).padStart(2, '0');
@@ -800,6 +855,7 @@ function render(x, tx) {
     ['Máxima caída', `<span class="dn">${pp(maxDD.v)}</span>`, `<span class="dim">${dstr(maxDD.d)}</span>`],
   ]);
   tabs('periods', [['Todo', 'all'], ['1A', '1y'], ['Año', 'ytd'], ['3M', '3m']], period, v => { period = v; drawReturns() });
+  drawCmpMenu();
   drawReturns();
   const curM = monthKey(now), noY = {y: {display: false}};
   chart('chMonth', {type: 'bar', data: {labels: months.map(m => mlabel(m.d) + (m.k === curM ? '*' : '')), datasets: [{data: months.map(m => m.ret), backgroundColor: months.map(m => m.ret >= 0 ? C.up : C.dn), borderRadius: 3}]},
@@ -858,7 +914,7 @@ function decodeText(buf) {
 // historico.json: weekly returns from 3 Mar 2025 up to today, rebuilt by sync.js from every PP transaction + Yahoo
 // closes (percentages only). It drives the return charts on its own when it goes past the first CARTERA week;
 // an older file that ends exactly there is joined to the Excel series; otherwise the Excel's CARTERA sheet is used.
-let HIST;
+let HIST, IDX = [];
 async function withHistory(weekly) {
   HIST = await fetch('historico.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
   const h = HIST?.cartera, iso = d => d.toISOString().slice(0, 10), first = weekly.length ? iso(weekly[0].d) : '';
@@ -866,8 +922,11 @@ async function withHistory(weekly) {
   const all = !hist.length ? weekly
     : !weekly.length || h.at(-1).fecha > first ? hist
     : h.at(-1).fecha === first ? [...hist, ...weekly.slice(1)] : weekly;
+  // benchmarks share the history's dates, so they are only offered when the history drives the chart
+  IDX = all === hist ? (HIST.indices || []).filter(x => x.r?.length === hist.length) : [];
   let g = 1;
-  return all.map((p, i) => ({...p, g: g *= 1 + (i ? p.r : 0)}));
+  const gi = IDX.map(() => 1);
+  return all.map((p, i) => ({...p, g: g *= 1 + (i ? p.r : 0), ix: IDX.map((x, j) => gi[j] *= 1 + (i ? x.r[i] : 0))}));
 }
 
 // Daily closes written by precios.js (GitHub Action, public prices only) on the "precios" branch.

@@ -21,6 +21,16 @@ const SIMBOLOS = {
   'LITHIUM AMERICAS CORP': ['LAC', 'USD'], 'NETFLIX INC': ['NFLX', 'USD'], 'IREN LTD': ['IREN', 'USD'], 'BROOKFIELD CORP': ['BN', 'USD'],
 };
 
+/* Benchmarks for the "compare" menu of the return chart, all in euros so they match a euro portfolio:
+   [key, name, Yahoo symbol, currency]. Accumulating EUR-listed ETFs where there is one (dividends reinvested,
+   like your funds); IBEX 35 and Nikkei 225 are price indices (no dividends), the Nikkei converted from yen. */
+const INDICES = [
+  ['msci-world', 'MSCI World', 'IWDA.AS', 'EUR'], ['msci-acwi', 'MSCI ACWI', 'IUSQ.DE', 'EUR'],
+  ['sp500', 'S&P 500', 'SXR8.DE', 'EUR'], ['nasdaq100', 'Nasdaq 100', 'SXRV.DE', 'EUR'],
+  ['eurostoxx50', 'Euro Stoxx 50', 'SXRT.DE', 'EUR'], ['msci-em', 'MSCI Emergentes', 'IEMA.AS', 'EUR'],
+  ['ibex35', 'IBEX 35', '^IBEX', 'EUR'], ['nikkei225', 'Nikkei 225', '^N225', 'JPY'],
+];
+
 const num = (s) => (s === '' || s == null ? 0 : Number(String(s).replace(/\./g, '').replace(',', '.')));
 const utc = (s) => new Date(s + 'T00:00:00Z');
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -85,9 +95,20 @@ async function build(csvText, hasta) {
   for (let d = new Date(utc(desde).getTime() + 864e5); iso(d) <= hasta; d = new Date(d.getTime() + 864e5)) if (d.getUTCDay() === 5) fechas.push(iso(d));
   if (fechas[fechas.length - 1] !== hasta && utc(hasta).getUTCDay() % 6 !== 0) fechas.push(hasta);
   const red = (x) => Math.round(x * 1e6) / 1e6;
+
+  // Benchmarks: weekly returns on the same dates as the portfolio (an index missing from Yahoo is left out)
+  const indices = [], fxJpy = await cierres('EURJPY=X');
+  for (const [clave, nombre, simbolo, moneda] of INDICES) {
+    const serie = await cierres(simbolo);
+    if (!serie || (moneda === 'JPY' && !fxJpy)) { avisos.push(`sin cotizaciones para el índice ${nombre}`); continue; }
+    const v = (f) => { const p = en(serie, f); return p == null ? null : moneda === 'JPY' ? p / en(fxJpy, f) : p; };
+    const r = fechas.map((f, i) => { const a = i && v(fechas[i - 1]), b = v(f); return a && b ? red(b / a - 1) : 0; });
+    indices.push({clave, nombre, r});
+  }
+
   return {
     out: {fuente: 'Operaciones de Portfolio Performance y cierres de Yahoo Finance', desde, hasta,
-      cartera: fechas.map((f, i) => ({fecha: f, r: red(i ? acumEn.get(f) / acumEn.get(fechas[i - 1]) - 1 : 0)}))},
+      cartera: fechas.map((f, i) => ({fecha: f, r: red(i ? acumEn.get(f) / acumEn.get(fechas[i - 1]) - 1 : 0)})), indices},
     avisos,
   };
 }
