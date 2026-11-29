@@ -1,8 +1,10 @@
-// Weekly time-weighted return of the invested portfolio (no cash) before the first CARTERA week,
+// Weekly time-weighted return of the invested portfolio (no cash) for the whole history up to today,
 // rebuilt day by day from every PP transaction + Yahoo Finance closes. Output holds percentages only.
+// The dashboard's return charts come from here (the Excel's CARTERA sheet is only a fallback).
 // Ported from vela-capital/herramientas/historico.js.
 
-/* PP asset name -> [Yahoo symbol, currency]. If you buy something new before HASTA, add it here. */
+/* PP asset name -> [Yahoo symbol, currency]. When you buy something new, add it here: without it the asset
+   is valued at its last trade price (flat) and sync.log shows an "aviso histórico". */
 const SIMBOLOS = {
   'ISHARES CORE MSCI WORLD': ['IWDA.AS', 'EUR'], 'NVIDIA CORP': ['NVD.DE', 'EUR'], 'VANG FTSE HDY USDA': ['VGWE.DE', 'EUR'],
   'ISHARES PHYSICAL GOLD ETC': ['PPFB.DE', 'EUR'], 'REPSOL SA': ['REP.MC', 'EUR'], 'CAIXABANK SA': ['CABK.MC', 'EUR'],
@@ -15,6 +17,8 @@ const SIMBOLOS = {
   'iShares Emerging Markets Index Fund (IE) S Acc EUR': ['0P0001XF3Z.F', 'EUR'], 'Fidelity MSCI Japan Index Fund P-ACC-EUR': ['0P0001CLDI.F', 'EUR'],
   'Fidelity MSCI Europe Index Fund P-ACC-EUR': ['0P0001CJGN.F', 'EUR'], 'Vanguard US Equity Index Fund EUR Hedged': ['0P00006TV8.F', 'EUR'],
   'Fidelity MSCI Pacific ex Japan': ['FEP0.MU', 'EUR'],
+  'Neuberger Berman Short Duration Euro Bond FunD': ['0P0001FAME.F', 'EUR'], 'Fidelity MSCI World Index Fund EUR': ['0P0001CLDK.F', 'EUR'],
+  'LITHIUM AMERICAS CORP': ['LAC', 'USD'], 'NETFLIX INC': ['NFLX', 'USD'], 'IREN LTD': ['IREN', 'USD'], 'BROOKFIELD CORP': ['BN', 'USD'],
 };
 
 const num = (s) => (s === '' || s == null ? 0 : Number(String(s).replace(/\./g, '').replace(',', '.')));
@@ -23,7 +27,7 @@ const iso = (d) => d.toISOString().slice(0, 10);
 // last close on or before the date
 const en = (serie, f) => { let v = null; if (serie) for (const [d, p] of serie) { if (d <= f) v = p; else break; } return v; };
 
-// csvText: PP "Todas las transacciones" export; hasta: first CARTERA date (where both series join)
+// csvText: PP "Todas las transacciones" export; hasta: last day to value (normally today)
 async function build(csvText, hasta) {
   const ops = csvText.replace(/^﻿/, '').trim().split(/\r?\n/).slice(1).map((l) => {
     const c = l.split(';');
@@ -76,10 +80,10 @@ async function build(csvText, hasta) {
     vPrev = v;
   }
 
-  // Start day, then every Friday, then the join date
+  // Start day, then every Friday, then the last day if it is a weekday after the last Friday (week in progress)
   const fechas = [desde];
   for (let d = new Date(utc(desde).getTime() + 864e5); iso(d) <= hasta; d = new Date(d.getTime() + 864e5)) if (d.getUTCDay() === 5) fechas.push(iso(d));
-  if (fechas[fechas.length - 1] !== hasta) fechas.push(hasta);
+  if (fechas[fechas.length - 1] !== hasta && utc(hasta).getUTCDay() % 6 !== 0) fechas.push(hasta);
   const red = (x) => Math.round(x * 1e6) / 1e6;
   return {
     out: {fuente: 'Operaciones de Portfolio Performance y cierres de Yahoo Finance', desde, hasta,

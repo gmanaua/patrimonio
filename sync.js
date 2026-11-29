@@ -10,7 +10,7 @@ const CSV_MATCH = /^Todas_las_transacciones.*\.csv$/i;
 const OUT = process.env.PATRIMONIO_OUT || path.join(__dirname, 'data');
 const PUSH = !process.env.PATRIMONIO_NO_PUSH;
 const EVERY_MS = 10000;
-const HIST_HASTA = '2026-03-06'; // first week of the CARTERA sheet: the rebuilt history ends here and the Excel takes over
+const today = () => new Date().toLocaleDateString('sv-SE'); // local YYYY-MM-DD: the rebuilt history runs up to today
 const HIST_OUT = process.env.PATRIMONIO_HIST_OUT || path.join(__dirname, 'historico.json');
 const log = (...a) => fs.appendFileSync(path.join(__dirname, 'sync.log'), `${new Date().toISOString()} ${a.join(' ')}\n`);
 
@@ -38,7 +38,7 @@ const git = (...args) => execFileSync('git', args, {cwd: __dirname, encoding: 'u
 // Rebuilds historico.json (percentages only) from the PP CSV; on failure the previous file stays
 async function rebuildHistory(csv) {
   try {
-    const {out, avisos} = await historico.build(fs.readFileSync(csv.full, 'utf8'), HIST_HASTA);
+    const {out, avisos} = await historico.build(fs.readFileSync(csv.full, 'utf8'), today());
     avisos.forEach((a) => log('aviso histórico:', a));
     fs.writeFileSync(HIST_OUT, JSON.stringify(out) + '\n');
     log('histórico', out.desde, '->', out.hasta, out.cartera.length, 'semanas');
@@ -49,7 +49,8 @@ async function rebuildHistory(csv) {
 
 let histFor = null;
 async function publish(password, csv) {
-  if (csv && histFor !== `${csv.full}|${csv.m}`) { await rebuildHistory(csv); histFor = `${csv.full}|${csv.m}`; }
+  const key = csv && `${csv.full}|${csv.m}|${today()}`;
+  if (csv && histFor !== key) { await rebuildHistory(csv); histFor = key; }
   fs.mkdirSync(OUT, {recursive: true});
   fs.writeFileSync(path.join(OUT, 'excel.bin'), await encrypt(fs.readFileSync(EXCEL), password));
   if (csv) fs.writeFileSync(path.join(OUT, 'csv.bin'), await encrypt(fs.readFileSync(csv.full), password));
@@ -70,7 +71,8 @@ async function main() {
   const tick = async () => {
     try {
       const csv = newestCsv();
-      const s = `${fs.statSync(EXCEL).mtimeMs}|${csv?.full}|${csv?.m}`;
+      // the date is part of the key so the history is rebuilt with the new closes once a day, even with no file change
+      const s = `${fs.statSync(EXCEL).mtimeMs}|${csv?.full}|${csv?.m}|${today()}`;
       if (s === last) return;
       await publish(password, csv);
       last = s;

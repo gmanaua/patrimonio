@@ -729,11 +729,15 @@ function render(x, tx) {
   // ===== 1 · PATRIMONIO =====
   // The Excel already has the current week's row (dated this coming Friday, holding today's total), so "4 weeks"
   // compares today's total with the last weekly row at least 28 days old, not with the sheet's last rows.
-  const pat = x.pat, last = {d: now, v: x.total};
-  const monthRef = pat.filter(p => p.d <= now - 28 * 864e5).at(-1) || pat[0];
+  const last = {d: now, v: x.total};
   // "last week" = this week's Friday row against the one before it: the current week ends this Friday (Mon–Fri)
   // or ended last Friday (weekend), so the reference is the last row at least a week before that Friday
   const dow = now.getDay(), fri = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (dow === 0 ? -2 : dow === 6 ? -1 : 5 - dow));
+  // the chart's last point is today's total at the latest closes: it replaces this week's Excel row, or is added
+  // as today's point when the Excel has no row for this week yet
+  const pat = x.pat.map(p => ({...p}));
+  if (pat.length && pat.at(-1).d >= fri - 864e5) pat.at(-1).v = x.total; else pat.push({d: now, v: x.total});
+  const monthRef = pat.filter(p => p.d <= now - 28 * 864e5).at(-1) || pat[0];
   const weekRef = pat.filter(p => p.d <= fri - 6.5 * 864e5).at(-1) || pat[0];
   const pnl = all.reduce((s, p) => s + (p.pnl || 0), 0), cost = all.reduce((s, p) => s + (p.cost || 0), 0);
   stats('statPat', [
@@ -851,14 +855,17 @@ function decodeText(buf) {
   return t.includes('�') ? new TextDecoder('windows-1252').decode(buf) : t;
 }
 
-// historico.json: weekly returns from 3 Mar 2025 rebuilt from every PP transaction + Yahoo closes (percentages only).
-// It is prepended only if it ends on the first CARTERA week; otherwise the Excel series is used alone.
+// historico.json: weekly returns from 3 Mar 2025 up to today, rebuilt by sync.js from every PP transaction + Yahoo
+// closes (percentages only). It drives the return charts on its own when it goes past the first CARTERA week;
+// an older file that ends exactly there is joined to the Excel series; otherwise the Excel's CARTERA sheet is used.
 let HIST;
 async function withHistory(weekly) {
-  if (HIST === undefined) HIST = await fetch('historico.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).catch(() => null);
-  const h = HIST?.cartera, iso = d => d.toISOString().slice(0, 10);
-  const all = h?.length && weekly.length && h.at(-1).fecha === iso(weekly[0].d)
-    ? [...h.map(p => ({d: new Date(p.fecha + 'T00:00:00Z'), r: p.r})), ...weekly.slice(1)] : weekly;
+  HIST = await fetch('historico.json?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
+  const h = HIST?.cartera, iso = d => d.toISOString().slice(0, 10), first = weekly.length ? iso(weekly[0].d) : '';
+  const hist = h?.length ? h.map(p => ({d: new Date(p.fecha + 'T00:00:00Z'), r: p.r})) : [];
+  const all = !hist.length ? weekly
+    : !weekly.length || h.at(-1).fecha > first ? hist
+    : h.at(-1).fecha === first ? [...hist, ...weekly.slice(1)] : weekly;
   let g = 1;
   return all.map((p, i) => ({...p, g: g *= 1 + (i ? p.r : 0)}));
 }
