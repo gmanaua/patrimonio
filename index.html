@@ -788,10 +788,7 @@ function render(x, tx) {
   // "last week" = this week's Friday row against the one before it: the current week ends this Friday (Mon–Fri)
   // or ended last Friday (weekend), so the reference is the last row at least a week before that Friday
   const dow = now.getDay(), fri = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (dow === 0 ? -2 : dow === 6 ? -1 : 5 - dow));
-  // the chart's last point is today's total at the latest closes: it replaces this week's Excel row, or is added
-  // as today's point when the Excel has no row for this week yet
-  const pat = x.pat.map(p => ({...p}));
-  if (pat.length && pat.at(-1).d >= fri - 864e5) pat.at(-1).v = x.total; else pat.push({d: now, v: x.total});
+  const pat = x.pat; // the PATRIMONIO sheet's weekly rows, as typed (the brokers' figures)
   const monthRef = pat.filter(p => p.d <= now - 28 * 864e5).at(-1) || pat[0];
   const weekRef = pat.filter(p => p.d <= fri - 6.5 * 864e5).at(-1) || pat[0];
   const pnl = all.reduce((s, p) => s + (p.pnl || 0), 0), cost = all.reduce((s, p) => s + (p.cost || 0), 0);
@@ -929,51 +926,10 @@ async function withHistory(weekly) {
   return all.map((p, i) => ({...p, g: g *= 1 + (i ? p.r : 0), ix: IDX.map((x, j) => gi[j] *= 1 + (i ? x.r[i] : 0))}));
 }
 
-// Daily closes written by precios.js (GitHub Action, public prices only) on the "precios" branch.
-// value = units from the encrypted PP CSV × latest close, so the dashboard is current without opening the Excel.
-const PRECIOS_URL = 'https://raw.githubusercontent.com/gmanaua/patrimonio/precios/precios.json';
-// position (as named in the dashboard) -> [[PP asset, price key in precios.json]]; the Roboadvisor is the sum of its funds
-const LEGS = {
-  'neuberger berman short duration euro bond fund': [['Neuberger Berman Short Duration Euro Bond FunD', 'IE00BFZMJT78']],
-  'fidelity msci world': [['Fidelity MSCI World Index Fund EUR', 'IE00BYX5NX33']],
-  'myinvestor value': [['MyInvestor Value', 'ES0165243025']],
-  'cobas international': [['Cobas International Fund-P Acc EUR', 'LU1598719752']],
-  'roboadvisor': [['iShares US Equity Index Fund clase S', 'IE000N4ZYX28'], ['iShares Developed World ESG Screened Index Fund (IE) D Acc EUR', 'IE000N51F726'],
-    ['iShares Emerging Markets Index Fund (IE) S Acc EUR', 'IE000QAZP7L2'], ['Fidelity MSCI Japan Index Fund P-ACC-EUR', 'IE00BYX5N771'],
-    ['Fidelity MSCI Europe Index Fund P-ACC-EUR', 'IE00BYX5MD61'], ['Vanguard US Equity Index Fund EUR Hedged', 'IE00B1G3DH73'],
-    ['Fidelity MSCI Pacific ex Japan', 'IE00BDZVHT63']],
-  'msci em': [['ISHARES MSCI EM ACC', 'EUNM.DE']], 'msci china': [['ISHARES MSCI CHINA USD ACC', 'ICGA.DE']],
-  'nvidia corp': [['NVIDIA CORP', 'NVDA']], 'iren ltd': [['IREN LTD', 'IREN']], 'uber technologies inc': [['UBER TECHNOLOGIES INC', 'UBER']],
-  'lithium americas corp': [['LITHIUM AMERICAS CORP', 'LAC']], 'brookfield corp': [['BROOKFIELD CORP', 'BN']],
-  'netflix inc': [['NETFLIX INC', 'NFLX']], 'nueva expresion textil sa': [['NUEVA EXPRESION TEXTIL SA', 'NXT.MC']],
-};
-
-async function withPrices(x, tx) {
-  const P = await fetch(PRECIOS_URL + '?t=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null);
-  if (!P || !tx) return;
-  const qty = Object.fromEntries(holdings(tx));
-  const eurOf = k => { const p = P.precios[k]; return p ? (p.moneda === 'USD' ? p.precio / P.eurusd : p.precio) : NaN };
-  for (const b of x.blocks) for (const p of b.pos) {
-    const legs = LEGS[p.name.toLowerCase().trim()];
-    if (!legs) continue;
-    const v = legs.reduce((s, [a, k]) => s + (qty[a] || 0) * eurOf(k), 0);
-    // missing price, or PP units out of step with the Excel (e.g. a purchase not exported yet): keep the Excel value
-    if (!(Math.abs(v / p.value - 1) < 0.25)) { console.warn('precio sin aplicar:', p.name, v, p.value); continue }
-    const d = v - p.value, broker = x.brokers.find(r => r[0] === clasif(p, 4)), mix = x.mix.find(r => r[0] === (clasif(p, 0) === 'Renta fija' ? 'R. FIJA' : 'R. VAR'));
-    p.value = v; p.pnl = v - p.cost; p.ret = p.pnl / p.cost;
-    b.value += d; x.total += d; x.invested += d;
-    if (broker) broker[1] += d;
-    if (mix) mix[1] += d;
-    const f = legs.map(([, k]) => P.precios[k]?.fecha).sort()[0];
-    if (!x.precios || f > x.precios) x.precios = f;
-  }
-  for (const b of x.blocks) { b.weight = b.value / x.invested; for (const p of b.pos) p.weight = p.value / x.invested }
-}
-
 async function loadData(xlsxBuf, csvText) {
   const tx = csvText ? parseTx(csvText) : null;
   const x = parseExcel(XLSX.read(xlsxBuf, {type: 'array'}), tx ? holdings(tx) : []);
-  await withPrices(x, tx);
+  // net worth (total, positions, mixes and the net worth charts) is exactly the Excel: the brokers' figures
   x.weekly = await withHistory(x.weekly);
   // show the app first: panels need their real size to fit their content
   $('empty').hidden = true; $('app').hidden = false; $('head').hidden = false;
@@ -1014,8 +970,7 @@ async function refresh() {
     await loadData(xl, csv);
     stamp = st.actualizado;
     $('lock').hidden = true;
-    $('status').textContent = `Datos de ${new Date(st.actualizado).toLocaleString('es-ES', {dateStyle: 'short', timeStyle: 'short'})}`
-      + (model.precios ? ` · precios al cierre del ${new Date(model.precios).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'})}` : '');
+    $('status').textContent = `Datos de ${new Date(st.actualizado).toLocaleString('es-ES', {dateStyle: 'short', timeStyle: 'short'})}`;
   } catch (e) {
     // offline or Pages still deploying: keep the last view and retry on the next tick
     $('status').textContent = 'Error: ' + e.message;
