@@ -398,14 +398,14 @@ function parseExcel(wb, held) {
   const g = rowsOf(wb, 'GENERAL');
   const find = label => g.find(r => r[0] === label);
   const total = find('TOTAL')[1], cash = find('CASH')[1], invested = find('INVERTIDO')[1];
-  const mix = g.filter(r => typeof r[4] === 'string' && isNum(r[5]) && ['CASH', 'R. VAR', 'R. FIJA'].includes(r[4])).map(r => [r[4], r[5]]);
+  const mix = g.filter(r => typeof r[4] === 'string' && isNum(r[5]) && ['CASH', 'R. VAR', 'R. FIJA', 'MAT. PRIMAS'].includes(r[4])).map(r => [r[4], r[5]]);
   const brokers = ['Trade Republic', 'MyInvestor', 'IBKR'].map(b => find(b)).filter(Boolean).map(r => [r[0], r[1]]);
 
   // blocks: label + value, no cost column; positions: value + cost (col 4)
   const blocks = []; let i = g.indexOf(find('INVERTIDO')) + 1;
   for (; i < g.length; i++) {
     const r = g[i];
-    if (r.every(v => v == null)) continue;
+    if (r.every((v, k) => v == null || k === 4 || k === 5)) continue; // blank, or only the CASH / R. VAR / MAT. PRIMAS pair
     if (!isNum(r[1])) break;
     if (isNum(r[4])) {
       const name = typeof r[0] === 'string' ? r[0] : stockName(g, r[5], held) || '¿acción?';
@@ -485,6 +485,7 @@ const CLASIF = {
   'robeco smart energy': ['Fondo activo', 'Global', 'EUR', 'Robeco', 'MyInvestor'],
   'msci em': ['ETF', 'Emergentes', 'EUR', 'MSCI EM', 'Trade Republic'],
   'msci china': ['ETF', 'Emergentes', 'EUR', 'MSCI China', 'Trade Republic'],
+  'ishares physical gold (igln)': ['ETC', 'Global', 'USD', 'Oro', 'IBKR'],
   'iren ltd': ['Acción', 'Norteamérica', 'USD', 'IREN', 'IBKR'],
   'uber technologies inc': ['Acción', 'Norteamérica', 'USD', 'UBER', 'IBKR'],
   'lithium americas corp': ['Acción', 'Norteamérica', 'USD', 'LAC', 'IBKR'],
@@ -499,7 +500,7 @@ const CLASIF = {
 // fetched from third parties at runtime). Keyed by short label or broker name; anything missing falls back to initials.
 const LOGOS = {
   'Robo': 'myinvestor.png', 'MyI Value': 'myinvestor.png', 'MSCI World': 'fidelity.png', 'Cobas': 'cobas.png',
-  'Neuberger': 'neuberger.png', 'Robeco': 'robeco.png', 'MSCI EM': 'ishares.png', 'MSCI China': 'ishares.png',
+  'Neuberger': 'neuberger.png', 'Robeco': 'robeco.png', 'MSCI EM': 'ishares.png', 'MSCI China': 'ishares.png', 'Oro': 'ishares.png',
   'IREN': 'iren.svg', 'UBER': 'uber.png', 'LAC': 'lithiumamericas.ico', 'BN': 'brookfield.png', 'NFLX': 'netflix.png', 'NVDA': 'nvidia.png',
   'AMP': 'amper.png', 'NXT': 'nextil.jpg',
   'Trade Republic': 'traderepublic.png', 'MyInvestor': 'myinvestor.png', 'IBKR': 'ibkr.png',
@@ -542,7 +543,7 @@ function ring(key, items, {center, last, logos} = {}) {
    Mark a step as done with hecho: true. Status otherwise comes from its date. */
 const PLAN = [
   {fecha: '2026-11-09', cuando: '9 nov 2026', paso: 'Traspaso de la 1.ª mitad del Neuberger al Fidelity MSCI World', nota: 'Ejecución prevista el 15 nov', hecho: true},
-  {fecha: '2026-11-30', cuando: 'Finales de nov 2026', paso: '1.ª compra de oro', nota: 'Invesco Physical Gold (8PSG, Xetra) en IBKR'},
+  {fecha: '2026-11-30', cuando: 'Finales de nov 2026', paso: '1.ª compra de oro', nota: 'iShares Physical Gold (IGLN) en IBKR el 4 dic; falta completar con PPFB', hecho: true},
   {fecha: '2026-12-18', cuando: 'Mediados de dic 2026', paso: '2.ª mitad del Neuberger y liquidez al núcleo · 2.ª compra de oro', nota: 'Después de las reuniones de la Fed y el BCE'},
   {fecha: '2027-01-31', cuando: 'Enero 2027', paso: '3.ª compra de oro y resto de la liquidez al núcleo', nota: 'La mitad de la liquidez se queda en la cuenta remunerada'},
   {fecha: '2027-06-30', cuando: 'Junio 2027', paso: 'Revisión semestral de la cartera', nota: 'Pesos objetivo: núcleo 50 %, activa 22,5 %, emergentes 10 %, acciones 10 %, oro 7,5 %'},
