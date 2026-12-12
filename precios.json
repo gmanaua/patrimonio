@@ -1,0 +1,106 @@
+{
+ "actualizado": "2026-12-12T11:24:39.579Z",
+ "eurusd": 1.0762,
+ "precios": {
+  "IE00BFZMJT78": {
+   "precio": 118.4,
+   "moneda": "EUR",
+   "fecha": "2026-12-11"
+  },
+  "IE00BYX5NX33": {
+   "precio": 14.05,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "ES0165243025": {
+   "precio": 1.29,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "LU1598719752": {
+   "precio": 177.64,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE000N4ZYX28": {
+   "precio": 12,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE000N51F726": {
+   "precio": 11.99,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE000QAZP7L2": {
+   "precio": 12.99,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE00BYX5N771": {
+   "precio": 10.35,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE00BYX5MD61": {
+   "precio": 10.94,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE00B1G3DH73": {
+   "precio": 48.18,
+   "moneda": "EUR",
+   "fecha": "2026-12-10"
+  },
+  "IE00BDZVHT63": {
+   "precio": 8.02,
+   "moneda": "USD",
+   "fecha": "2026-12-10"
+  },
+  "EUNM.DE": {
+   "precio": 51.498,
+   "moneda": "EUR",
+   "fecha": "2026-12-11"
+  },
+  "ICGA.DE": {
+   "precio": 4.54,
+   "moneda": "EUR",
+   "fecha": "2026-12-11"
+  },
+  "NVDA": {
+   "precio": 127.53,
+   "moneda": "USD",
+   "fecha": "2026-12-11"
+  },
+  "IREN": {
+   "precio": 12.06,
+   "moneda": "USD",
+   "fecha": "2026-12-11"
+  },
+  "UBER": {
+   "precio": 60.37,
+   "moneda": "USD",
+   "fecha": "2026-12-11"
+  },
+  "LAC": {
+   "precio": 1.12,
+   "moneda": "USD",
+   "fecha": "2026-12-11"
+  },
+  "BN": {
+   "precio": 41.62,
+   "moneda": "USD",
+   "fecha": "2026-12-11"
+  },
+  "NFLX": {
+   "precio": 61.89,
+   "moneda": "USD",
+   "fecha": "2026-12-11"
+  },
+  "NXT.MC": {
+   "precio": 0.915,
+   "moneda": "EUR",
+   "fecha": "2026-12-11"
+  }
+ }
+}
