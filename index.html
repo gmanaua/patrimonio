@@ -48,22 +48,24 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn.primary{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
 .btn.primary:hover{background:#2F63E6;color:var(--on-blue)}
 
-/* top band: brand, data status and actions */
+/* top band: brand */
 .top{position:sticky;top:0;z-index:6;height:56px;background:var(--blue);color:var(--on-blue);display:flex;align-items:center;gap:12px;padding:0 24px}
 .top .brand{font:700 18px/1.2 "Inter Tight",Inter,sans-serif;margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .grow{flex:1;opacity:.8;font-size:12px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .btn{background:transparent;border-color:rgba(255,255,255,.45);color:var(--on-blue);padding:4px 12px;white-space:nowrap}
-.top .btn:hover{background:rgba(255,255,255,.14);border-color:#fff;color:var(--on-blue)}
-.top .btn[aria-pressed=true]{background:#fff;color:var(--blue);border-color:#fff}
-.top .icon{display:inline-grid;place-items:center;width:32px;height:30px;padding:0}
-.top .icon svg{width:16px;height:16px}
 
 /* shell: left menu + content */
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 56px)}
 .shell:has(#app[hidden]){grid-template-columns:minmax(0,1fr)}
 .shell:has(#app[hidden]) .side{display:none}
 .side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);background:var(--card);border-right:1px solid var(--line);padding:20px 12px}
+.side{display:flex;flex-direction:column}
 .side nav{display:grid;gap:2px}
+.side-foot{margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.side-foot #status{color:var(--muted);font-size:12px}
+.side-foot .acts{display:flex;gap:6px}
+.side-foot .btn{padding:4px 10px;white-space:nowrap}
+.side-foot .btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
+.btn.icon{display:inline-grid;place-items:center;width:32px;height:30px;padding:0}
+.btn.icon svg{width:16px;height:16px}
 .side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;position:relative}
 .side a svg{width:18px;height:18px;flex:none}
 .side a:hover{background:var(--bg);color:var(--ink)}
@@ -111,10 +113,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 }
 @media (max-width:1680px){.desk{grid-template-columns:1fr}}
 @media (max-width:860px){
-  .top{padding:0 16px;gap:8px}.top .grow{display:none}
+  .top{padding:0 16px;gap:8px}
   .shell{grid-template-columns:minmax(0,1fr)}
   .side{top:56px;z-index:5;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 12px}
-  .side nav{display:flex;overflow-x:auto;scrollbar-width:none}
+  .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
+  .side nav{display:flex;overflow-x:auto;scrollbar-width:none;flex:1 1 100%;min-width:0}
+  .side-foot{margin:0 0 0 auto;padding:0;border:0}.side-foot #status{display:none}
   .side a{white-space:nowrap;padding:7px 10px}
   .side a svg,.side .sep{display:none}
   .side a[aria-current=page]::before{display:none}
@@ -243,10 +247,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 <body>
 <header class="top">
   <span class="brand" title="Manau's Global Investment Hedge Fund">Manau's Global Investment Hedge Fund</span>
-  <span class="grow" id="status">Cargando…</span>
-  <button class="btn icon" id="themeBtn" type="button"></button>
-  <button class="btn" id="hideMoney" type="button" aria-pressed="false" title="Ocultar o mostrar las cifras en euros">Ocultar €</button>
-  <button class="btn" id="logout" type="button">Salir</button>
 </header>
 <div class="shell">
 <aside class="side">
@@ -260,6 +260,14 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <a href="#plan" data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M3.5 6.5l1.5 1.5 2.5-3"/><path d="M3.5 12l1.5 1.5 2.5-3"/><circle cx="5" cy="17.5" r="1.2"/></svg>Plan</a>
     <a href="#calculadora" data-view="calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>Calculadora</a>
   </nav>
+  <div class="side-foot">
+    <span id="status">Cargando…</span>
+    <div class="acts">
+      <button class="btn icon" id="themeBtn" type="button"></button>
+      <button class="btn" id="hideMoney" type="button" aria-pressed="false" title="Ocultar o mostrar las cifras en euros">Ocultar €</button>
+      <button class="btn" id="logout" type="button">Salir</button>
+    </div>
+  </div>
 </aside>
 <div class="content">
 <div id="lock" hidden>
@@ -975,6 +983,7 @@ async function refresh() {
   } catch (e) {
     // offline or Pages still deploying: keep the last view and retry on the next tick
     $('status').textContent = 'Error: ' + e.message;
+    if ($('app').hidden) $('empty').querySelector('p').textContent = 'Error: ' + e.message;
   }
 }
 
