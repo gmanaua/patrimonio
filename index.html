@@ -550,11 +550,13 @@ const group = (pos, i) => { const m = new Map(); for (const p of pos) m.set(clas
 
 // thin segmented ring in the brand's slate / sand / green tones (never mixed with primary blue), largest slice first.
 // center: [value, label], or false for an empty middle (default: the largest slice); last: an item pinned to the end ("Resto")
+const VIVID = ['#3872FF', '#F2A93B', '#1FB5C9', '#9B6BFF', '#E2589B', '#2A9D8F', '#C9443A', '#B8875A'];
 // share for legends and centres: whole percent, with one decimal under 10 % so a small slice never reads 0 %
 const pctS = n => (n * 100).toLocaleString('es-ES', {maximumFractionDigits: n < 0.095 ? 1 : 0}) + '%';
 function ring(key, items, {center, last, logos, colors} = {}) {
   const sorted = [...items].sort((a, b) => b[1] - a[1]).concat(last ? [last] : []), total = sorted.reduce((s, [, v]) => s + v, 0);
-  const col = colors ? sorted.map(([n], i) => colors[n] || TONES[i]) : TONES;
+  // vivid palette (the Excel chart colours); the pinned "Resto" slice stays neutral grey
+  const col = sorted.map(([n], i) => colors?.[n] || (last && i === sorted.length - 1 ? '#8C96A8' : VIVID[i % VIVID.length]));
   chart('d' + key, {
     type: 'doughnut',
     data: {labels: sorted.map(i => i[0]), datasets: [{data: sorted.map(i => i[1]), backgroundColor: col, borderWidth: 0, spacing: 2, borderRadius: 2}]},
