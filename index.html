@@ -473,6 +473,14 @@ const base = (fmt, scales = {}) => ({
   plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => (c.dataset.label ? c.dataset.label + ': ' : '') + fmt(c.parsed.y)}}},
   scales: {x: {grid: {display: false}, border: {display: false}, ticks: {maxTicksLimit: 10, maxRotation: 0}}, y: {border: {display: false}, ticks: {callback: fmt, maxTicksLimit: 6}}, ...scales},
 });
+// x axis of a weekly series labelled by month ("mar 25"), like the monthly bar charts: a label at the first week of
+// a month, every few months so about 8 show; the tooltip keeps the full date
+const monthAxis = dates => {
+  const step = Math.max(1, Math.ceil(new Set(dates.map(monthKey)).size / 8));
+  let m = -1;
+  const show = dates.map((d, i) => (i === 0 || monthKey(d) !== monthKey(dates[i - 1])) && ++m % step === 0);
+  return {grid: {display: false}, border: {display: false}, ticks: {autoSkip: false, maxRotation: 0, callback: (v, i) => show[i] ? mlabel(dates[i]) : null}};
+};
 // line with a soft vertical gradient fading to transparent
 const area = (data, color) => ({data, borderColor: color, fill: true, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2, tension: .3,
   backgroundColor: ({chart: {ctx, chartArea: a}}) => {
@@ -817,7 +825,12 @@ function drawReturns() {
   const mine = {...area(r, last >= 0 ? C.up : C.dn), label: picked.length ? 'Tu cartera' : '', order: 0};
   const bench = picked.map(([x, j]) => ({label: x.nombre, data: s.map(p => p.ix[j] / s[0].ix[j] - 1), borderColor: CMP_COLORS[j % CMP_COLORS.length],
     borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 3, fill: false, tension: .3, order: 1}));
-  const opt = base(pct);
+  // y axis fitted to the data with round steps (2, 5, 10 %…), not rounded out to the next 20 %, so the line fills the panel
+  const vals = [mine, ...bench].flatMap(d => d.data).filter(Number.isFinite);
+  const lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const step = [0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1].find(st => (Math.ceil(hi / st) - Math.floor(lo / st)) <= 7) || 1;
+  const opt = base(pct, {x: monthAxis(s.map(p => p.d)), y: {min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step, border: {display: false},
+    ticks: {stepSize: step, callback: v => (v * 100).toLocaleString('es-ES', {maximumFractionDigits: 1}) + '%'}}});
   if (bench.length) {
     opt.plugins.legend = {display: true, position: 'top', align: 'end', labels: {boxWidth: 14, boxHeight: 0, font: {size: 11}}};
     opt.plugins.tooltip.callbacks.label = c => `${c.dataset.label}: ${strip(sign(c.parsed.y, pct))}`;
@@ -885,7 +898,7 @@ function render(x, tx) {
     ['Últimas 4 semanas', `<span class="${cls(last.v - monthRef.v)}">${ppEur(last.v - monthRef.v)}</span>`, `<span class="${cls(last.v - monthRef.v)}">${pp(last.v / monthRef.v - 1)}</span> <span class="dim">incluye aportaciones</span>`],
     ['P&L latente', `<span class="${cls(pnl)}">${ppEur(pnl)}</span>`, `<span class="${cls(pnl)}">${pp(pnl / cost)}</span> <span class="dim">sobre lo invertido</span>`],
   ]);
-  chart('chPat', {type: 'line', data: {labels: pat.map(p => dstr(p.d)), datasets: [area(pat.map(p => p.v), C.blue)]}, options: base(eur)});
+  chart('chPat', {type: 'line', data: {labels: pat.map(p => dstr(p.d)), datasets: [area(pat.map(p => p.v), C.blue)]}, options: base(eur, {x: monthAxis(pat.map(p => p.d))})});
   // one colour per calendar month, the same as the PATRIMONIO MENSUAL chart of the Excel (sheet GRÁFICOS); January is not in it
   const MONTH_TONE = ['#8C96A8', '#3872FF', '#F2A93B', '#9B6BFF', '#1FB5C9', '#E2589B', '#4A7D5B', '#B8875A', '#C9443A', '#5C6B8A', '#C9B43A', '#2A9D8F'];
   // month-end net worth = last weekly value of each month, as the PATRIMONIO MENSUAL chart of the Excel
@@ -946,7 +959,7 @@ function render(x, tx) {
   const curM = monthKey(now), noY = {y: {display: false}};
   chart('chMonth', {type: 'bar', data: {labels: months.map(m => mlabel(m.d) + (m.k === curM ? '*' : '')), datasets: [{data: months.map(m => m.ret), backgroundColor: months.map(m => m.ret >= 0 ? C.up : C.dn), borderRadius: 3}]},
     options: base(pct, {x: {ticks: {maxRotation: 0, autoSkip: true, maxTicksLimit: 7}, grid: {display: false}}, ...noY})});
-  chart('chDD', {type: 'line', data: {labels: w.map(p => dstr(p.d)), datasets: [area(dd, C.dn)]}, options: base(pct, {x: {ticks: {maxTicksLimit: 10, maxRotation: 0}, grid: {display: false}}, ...noY})});
+  chart('chDD', {type: 'line', data: {labels: w.map(p => dstr(p.d)), datasets: [area(dd, C.dn)]}, options: base(pct, {x: monthAxis(w.map(p => p.d)), ...noY})});
 
   // ===== 3 · POSICIONES =====
   chart('chMap', {
