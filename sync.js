@@ -7,6 +7,8 @@ const historico = require('./historico');
 const EXCEL = process.env.PATRIMONIO_EXCEL || path.join(os.homedir(), 'OneDrive', 'Escriptori', '+-.xlsx');
 const CSV_DIR = process.env.PATRIMONIO_CSV_DIR || path.join(os.homedir(), 'Downloads');
 const CSV_MATCH = /^Todas_las_transacciones.*\.csv$/i;
+// research folder: one subfolder per company in EMPRESAS, plus tesis.json with a one-line summary of each
+const INVEST = process.env.PATRIMONIO_INVEST || path.join(os.homedir(), 'OneDrive', 'Escriptori', 'INVEST');
 const OUT = process.env.PATRIMONIO_OUT || path.join(__dirname, 'data');
 const PUSH = !process.env.PATRIMONIO_NO_PUSH;
 const EVERY_MS = 10000;
@@ -33,6 +35,23 @@ async function encrypt(buf, password) {
   return Buffer.concat([salt, iv, ct]);
 }
 
+// Theses for the dashboard: the company folders (file types, last change) merged with the summaries in tesis.json.
+// Backups and Office lock files are skipped. Returns null when the folder is not there.
+function tesis() {
+  const dir = path.join(INVEST, 'EMPRESAS');
+  if (!fs.existsSync(dir)) return null;
+  let res = {}, stamp = 0;
+  const resFile = path.join(INVEST, 'tesis.json');
+  if (fs.existsSync(resFile)) { stamp = fs.statSync(resFile).mtimeMs; try { res = JSON.parse(fs.readFileSync(resFile, 'utf8')) } catch (e) { log('tesis.json no se puede leer:', e.message) } }
+  const empresas = fs.readdirSync(dir, {withFileTypes: true}).filter(d => d.isDirectory()).map(d => {
+    const files = fs.readdirSync(path.join(dir, d.name)).filter(n => !n.startsWith('~$') && !/backup/i.test(n));
+    const m = Math.max(0, ...files.map(n => fs.statSync(path.join(dir, d.name, n)).mtimeMs));
+    stamp = Math.max(stamp, m, fs.statSync(path.join(dir, d.name)).mtimeMs);
+    return {carpeta: d.name, archivos: files.map(n => path.extname(n).slice(1).toLowerCase()), actualizado: m ? new Date(m).toISOString().slice(0, 10) : null, ...(res[d.name] || {})};
+  });
+  return {empresas, stamp: Math.max(stamp, fs.statSync(dir).mtimeMs)};
+}
+
 const git = (...args) => execFileSync('git', args, {cwd: __dirname, encoding: 'utf8'}).trim();
 
 // Rebuilds historico.json (percentages only) from the PP CSV; on failure the previous file stays
@@ -54,7 +73,9 @@ async function publish(password, csv) {
   fs.mkdirSync(OUT, {recursive: true});
   fs.writeFileSync(path.join(OUT, 'excel.bin'), await encrypt(fs.readFileSync(EXCEL), password));
   if (csv) fs.writeFileSync(path.join(OUT, 'csv.bin'), await encrypt(fs.readFileSync(csv.full), password));
-  fs.writeFileSync(path.join(OUT, 'stamp.json'), JSON.stringify({actualizado: new Date().toISOString(), csv: !!csv}));
+  const ts = tesis();
+  if (ts) fs.writeFileSync(path.join(OUT, 'tesis.bin'), await encrypt(Buffer.from(JSON.stringify(ts.empresas)), password));
+  fs.writeFileSync(path.join(OUT, 'stamp.json'), JSON.stringify({actualizado: new Date().toISOString(), csv: !!csv, tesis: !!ts}));
   if (!PUSH) return;
   git('add', 'data', 'historico.json');
   if (!git('status', '--porcelain', 'data', 'historico.json')) return;
@@ -72,7 +93,7 @@ async function main() {
     try {
       const csv = newestCsv();
       // the date is part of the key so the history is rebuilt with the new closes once a day, even with no file change
-      const s = `${fs.statSync(EXCEL).mtimeMs}|${csv?.full}|${csv?.m}|${today()}`;
+      const s = `${fs.statSync(EXCEL).mtimeMs}|${csv?.full}|${csv?.m}|${today()}|${tesis()?.stamp}`;
       if (s === last) return;
       await publish(password, csv);
       last = s;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manau's Global Investment Hedge Fund</title>
+<title>Gerard Manau · Patrimonio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -101,13 +101,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .desk:not(.solo) #scr-rend .stat b{font-size:20px}
 @media (max-width:640px){#scr-rend .tiles{grid-template-columns:minmax(0,1fr)}#scr-rend .tiles > .w2,.desk.solo #scr-rend .tiles > .w2{grid-column:1;grid-row:span 4}}
 /* side by side on very wide screens: Patrimonio | Rendimiento first, then Flujos | Posiciones. Rendimiento and the
-   positions map stretch so each pair ends level (Patrimonio | Rendimiento 8 rows, Flujos | Posiciones 7) */
+   positions map stretch so each pair ends level (Patrimonio | Rendimiento 10 rows, Flujos | Posiciones 7) */
 @media (min-width:1681px){
   .desk:not(.solo) #scr-rend{order:1}.desk:not(.solo) #scr-flu{order:2}.desk:not(.solo) #scr-pos{order:3}
   .desk:not(.solo) #scr-pat .h3{grid-row:span 4}
-  .desk:not(.solo) #scr-rend .tiles > .w4:first-child{grid-row:span 4}
+  .desk:not(.solo) #scr-rend .tiles > .w4:first-child{grid-row:span 6}
   .desk:not(.solo) #scr-rend .h1{grid-row:span 2}
-  .desk:not(.solo) #scr-rend .tiles > .w2{grid-row:5 / span 4}
+  .desk:not(.solo) #scr-rend .tiles > .w2{grid-row:7 / span 4}
   .desk:not(.solo) #scr-rend .stat b{font-size:30px}
   .desk:not(.solo) #scr-pos .h4{grid-row:span 7}
 }
@@ -201,6 +201,18 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .pill.ok{color:var(--up);background:color-mix(in srgb,var(--up-fill) 16%,transparent)}
 .pill.ko{color:var(--dn);background:color-mix(in srgb,var(--dn-fill) 14%,transparent)}
 .pill.wait{color:var(--muted);background:color-mix(in srgb,var(--faint) 20%,transparent)}
+/* actual vs target weight: one row per block, target as a tick on the track */
+.goal{display:grid;gap:12px;align-content:center;height:100%}
+.goal .g{display:grid;grid-template-columns:150px minmax(0,1fr) 120px 92px;align-items:center;gap:14px;font-size:13px}
+.goal .g > span:first-child{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.goal .trk{position:relative;height:10px;border-radius:5px;background:var(--grid)}
+.goal .band{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--up-fill) 18%,transparent);border-radius:5px}
+.goal .fill{position:absolute;left:0;top:2px;bottom:2px;border-radius:4px;background:var(--blue)}
+.goal .tgt{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.goal .num{color:var(--muted);text-align:right;white-space:nowrap}.goal .num b{color:var(--ink);font-weight:600}
+.goal .g > .pill{justify-self:end}
+@media (max-width:640px){.goal .g{grid-template-columns:110px minmax(0,1fr) 70px}.goal .g > .pill{display:none}.goal .num i{display:none}}
+#tbTesis td.wrap{width:36%}#tbTesis td:first-child{min-width:150px;max-width:220px}@media (max-width:1280px){#tbTesis .rk{display:none}}
 .pill.now{color:var(--blue-d);background:color-mix(in srgb,var(--blue) 12%,transparent)}
 /* world map: map + top-countries list */
 .geo{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:16px;height:100%;align-items:center}
@@ -246,7 +258,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 </head>
 <body>
 <header class="top">
-  <span class="brand" title="Manau's Global Investment Hedge Fund">Manau's Global Investment Hedge Fund</span>
+  <span class="brand">Gerard Manau · Patrimonio</span>
 </header>
 <div class="shell">
 <aside class="side">
@@ -258,6 +270,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <a href="#posiciones" data-view="posiciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M12 12h8.5"/></svg>Posiciones</a>
     <a href="#flujos" data-view="flujos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>Flujos y diversificación</a>
     <a href="#plan" data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M3.5 6.5l1.5 1.5 2.5-3"/><path d="M3.5 12l1.5 1.5 2.5-3"/><circle cx="5" cy="17.5" r="1.2"/></svg>Plan</a>
+    <a href="#tesis" data-view="tesis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M15 4.5V8.5h4"/><path d="M8.5 12h7M8.5 15.5h5"/></svg>Tesis</a>
     <a href="#calculadora" data-view="calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>Calculadora</a>
   </nav>
   <div class="side-foot">
@@ -289,6 +302,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       <article class="panel w4 h2"><div class="pt"><h2>Evolución semanal</h2></div><div class="pb chart"><canvas id="chPat"></canvas></div></article>
       <article class="panel w4 h2"><div class="pt"><h2>Reparto por tipo</h2></div><div class="pb"><div class="donut"><div class="ring"><canvas id="dRep"></canvas><span id="cRep"></span></div><ul class="legend" id="lRep"></ul></div></div></article>
       <article class="panel w6 h3"><div class="pt"><h2>Patrimonio a fin de mes · * en curso</h2></div><div class="pb chart"><canvas id="chPatM"></canvas></div></article>
+      <article class="panel w6 h2"><div class="pt"><h2>Peso real frente al objetivo · sobre lo invertido</h2></div><div class="pb"><div class="goal" id="goal"></div></div></article>
       <article class="panel w6 h2 detail"><div class="pt"><h2>Brókers</h2></div><div class="pb"><table class="tbl" id="tbBrk"></table></div></article>
     </div>
   </section>
@@ -321,6 +335,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
   <section class="screen detail" id="scr-plan" aria-label="Plan">
     <article class="panel"><div class="pt"><h2>Plan de la estrategia · noviembre 2026</h2></div><div class="pb"><table class="tbl" id="tbPlan"></table></div></article>
+  </section>
+
+  <section class="screen detail" id="scr-tesis" aria-label="Tesis">
+    <article class="panel"><div class="pt"><h2 id="tTesis">Tesis de inversión</h2></div><div class="pb"><table class="tbl" id="tbTesis"></table></div></article>
   </section>
 
   <section class="screen detail" id="scr-calc" aria-label="Calculadora">
@@ -552,10 +570,63 @@ function ring(key, items, {center, last, logos} = {}) {
 const PLAN = [
   {fecha: '2026-11-09', cuando: '9 nov 2026', paso: 'Traspaso de la 1.ª mitad del Neuberger al Fidelity MSCI World', nota: 'Ejecución prevista el 15 nov', hecho: true},
   {fecha: '2026-11-30', cuando: 'Finales de nov 2026', paso: '1.ª compra de oro', nota: 'iShares Physical Gold (IGLN) en IBKR el 4 dic; falta completar con PPFB', hecho: true},
-  {fecha: '2026-12-18', cuando: 'Mediados de dic 2026', paso: '2.ª mitad del Neuberger y liquidez al núcleo · 2.ª compra de oro', nota: 'Después de las reuniones de la Fed y el BCE'},
+  {fecha: '2026-12-18', cuando: 'Mediados de dic 2026', paso: '2.ª mitad del Neuberger y liquidez al núcleo · 2.ª compra de oro', nota: 'Neuberger traspasado entero (24 nov y 15-17 dic); faltan la liquidez al núcleo y el oro'},
   {fecha: '2027-01-31', cuando: 'Enero 2027', paso: '3.ª compra de oro y resto de la liquidez al núcleo', nota: 'La mitad de la liquidez se queda en la cuenta remunerada'},
   {fecha: '2027-06-30', cuando: 'Junio 2027', paso: 'Revisión semestral de la cartera', nota: 'Pesos objetivo: núcleo 50 %, activa 22,5 %, emergentes 10 %, acciones 10 %, oro 7,5 %'},
 ];
+/* target weights over the invested money (Plan of 9 Nov 2026) and the band each may move in before it needs action.
+   Blocks come from the Excel; in TEMÁTICOS the gold ETC counts as gold and the rest as emerging markets. */
+const GOALS = [
+  ['Núcleo indexado', 50, 45, 55], ['Gestión activa', 22.5, 20, 25], ['Emergentes y China', 10, 7.5, 12.5],
+  ['Acciones', 10, 8, 12], ['Oro', 7.5, 5, 10],
+];
+const isGold = n => /gold|oro|igln|ppfb|8psg/i.test(n);
+function drawGoal(x) {
+  const v = Object.fromEntries(GOALS.map(g => [g[0], 0]));
+  for (const b of x.blocks) {
+    const k = b.name.toUpperCase();
+    if (k.startsWith('CORE')) v['Núcleo indexado'] += b.value;
+    else if (k.startsWith('VALUE')) v['Gestión activa'] += b.value;
+    else if (k.startsWith('ACCION')) v['Acciones'] += b.value;
+    else if (k.startsWith('MAT')) v['Oro'] += b.value;
+    else if (b.pos.length) for (const p of b.pos) v[isGold(p.name) ? 'Oro' : 'Emergentes y China'] += p.value;
+    else v['Emergentes y China'] += b.value;
+  }
+  const scale = Math.max(60, ...GOALS.map(g => v[g[0]] / x.invested * 100 + 5));
+  const at = p => (p / scale * 100).toFixed(2) + '%', n1 = p => p.toLocaleString('es-ES', {maximumFractionDigits: 1});
+  $('goal').innerHTML = GOALS.map(([name, tgt, lo, hi]) => {
+    const w = v[name] / x.invested * 100, d = w - tgt, inBand = w >= lo && w <= hi;
+    const pill = inBand ? '<span class="pill ok">En rango</span>'
+      : `<span class="pill ${Math.abs(d) > 5 ? 'ko' : 'wait'}">${d > 0 ? '+' : '−'}${n1(Math.abs(d))} pt</span>`;
+    return `<div class="g" title="${name}: ${n1(w)} % (objetivo ${n1(tgt)} %, margen ${n1(lo)}–${n1(hi)} %)"><span>${name}</span>
+      <span class="trk"><span class="band" style="left:${at(lo)};width:${at(hi - lo)}"></span><span class="fill" style="width:${at(Math.min(w, scale))}"></span><span class="tgt" style="left:${at(tgt)}"></span></span>
+      <span class="num"><b>${n1(w)} %</b> <i>· obj. ${n1(tgt)} %</i></span>${pill}</div>`;
+  }).join('');
+}
+
+/* Theses: data/tesis.bin, written by sync.js from INVEST/EMPRESAS and INVEST/tesis.json. Status comes from your data:
+   in the portfolio if a position's name contains the company's search text, sold if it was in Portfolio Performance and is no longer held. */
+let TESIS = null;
+function drawTesis(x, tx) {
+  if (!TESIS) { $('tbTesis').innerHTML = '<tr><td class="note">Aún no hay tesis: se suben con sync.js desde la carpeta INVEST.</td></tr>'; return }
+  const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const held = x.blocks.flatMap(b => b.pos.map(p => norm(p.name)));
+  const heldTx = tx ? holdings(tx).map(([n]) => norm(n)) : [];
+  const seen = tx ? [...new Set(tx.filter(t => t.asset).map(t => norm(t.asset)))] : [];
+  const has = (list, e) => list.some(n => n.includes(norm(e.buscar || e.carpeta)) || (e.ticker && n.includes(':' + e.ticker.toLowerCase() + ')')));
+  const ORDER = {cartera: 0, seguimiento: 1, vendida: 2};
+  const rows = TESIS.map(e => ({...e, estado: has(held, e) || has(heldTx, e) ? 'cartera' : has(seen, e) ? 'vendida' : 'seguimiento'}))
+    .sort((a, b) => ORDER[a.estado] - ORDER[b.estado] || (b.actualizado || '').localeCompare(a.actualizado || ''));
+  const pill = {cartera: '<span class="pill ok">En cartera</span>', vendida: '<span class="pill wait">Vendida</span>', seguimiento: '<span class="pill now">Seguimiento</span>'};
+  const types = a => [...new Set(a)].join(' · ');
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  $('tTesis').textContent = `Tesis de inversión · ${rows.length} empresas, ${rows.filter(r => r.estado === 'cartera').length} en cartera`;
+  $('tbTesis').innerHTML = '<tr><th>Empresa</th><th>Estado</th><th>Idea</th><th class="hm">Veredicto</th><th class="hm rk">Riesgo</th><th class="r">Actualizada</th></tr>' +
+    rows.map(r => `<tr><td>${ent(r.ticker || r.carpeta, esc(r.carpeta), esc([r.ticker, `${r.archivos.length} ${r.archivos.length === 1 ? 'archivo' : 'archivos'}`, types(r.archivos)].filter(Boolean).join(' · ')))}</td>
+      <td>${pill[r.estado]}</td><td class="wrap" title="${r.riesgo ? 'Riesgo: ' + esc(r.riesgo) : ''}">${esc(r.idea) || '<span class="dim">Sin resumen</span>'}</td><td class="hm note">${esc(r.veredicto)}</td><td class="hm note rk">${esc(r.riesgo)}</td>
+      <td class="r">${r.actualizado ? new Date(r.actualizado).toLocaleDateString('es-ES', {day: 'numeric', month: 'short', year: '2-digit'}) : ''}</td></tr>`).join('');
+}
+
 function drawPlan(now) {
   const status = s => {
     if (s.hecho) return '<span class="pill ok">Hecho</span>';
@@ -808,6 +879,8 @@ function render(x, tx) {
     ['P&L latente', `<span class="${cls(pnl)}">${ppEur(pnl)}</span>`, `<span class="${cls(pnl)}">${pp(pnl / cost)}</span> <span class="dim">sobre lo invertido</span>`],
   ]);
   chart('chPat', {type: 'line', data: {labels: pat.map(p => dstr(p.d)), datasets: [area(pat.map(p => p.v), C.blue)]}, options: base(eur)});
+  // one colour per calendar month, the same as the PATRIMONIO MENSUAL chart of the Excel (sheet GRÁFICOS); January is not in it
+  const MONTH_TONE = ['#8C96A8', '#3872FF', '#F2A93B', '#9B6BFF', '#1FB5C9', '#E2589B', '#4A7D5B', '#B8875A', '#C9443A', '#5C6B8A', '#C9B43A', '#2A9D8F'];
   // month-end net worth = last weekly value of each month, as the PATRIMONIO MENSUAL chart of the Excel
   const pm = [];
   for (const p of pat) { const k = monthKey(p.d); if (pm.at(-1)?.k === k) pm.at(-1).v = p.v; else pm.push({k, d: p.d, v: p.v}) }
@@ -816,7 +889,7 @@ function render(x, tx) {
   const yLo = Math.max(0, Math.floor((pmLo - pmR * 0.15) / 500) * 500), yHi = Math.ceil((pmHi + pmR * 0.12) / 500) * 500;
   chart('chPatM', {type: 'bar',
     data: {labels: pm.map(m => mlabel(m.d) + (m.k === nowK ? '*' : '')), datasets: [{data: pm.map(m => m.v), borderRadius: 4, maxBarThickness: 44,
-      backgroundColor: pm.map(m => m.k === nowK ? C.blue + '66' : C.blue)}]},
+      backgroundColor: pm.map(m => MONTH_TONE[m.d.getMonth()] + (m.k === nowK ? '99' : ''))}]},
     // zoomed y axis: starts just under the lowest month so the month-to-month changes are visible; the axis stays shown so the cut is explicit
     options: {...base(eur, {y: {min: yLo, max: yHi, border: {display: false}, ticks: {maxTicksLimit: 5, callback: v => HIDE ? '' : kEur(v)}}}),
       layout: {padding: {top: 18}},
@@ -893,6 +966,8 @@ function render(x, tx) {
   ring('Div', [...div], {center: false});
 
   drawPlan(now);
+  drawGoal(x);
+  drawTesis(x, tx);
   calcInit(x.total);
 
   document.querySelectorAll('#scr-flu .flow').forEach(el => el.hidden = !tx);
@@ -975,6 +1050,7 @@ async function refresh() {
     try { xl = await decrypt(await get('data/excel.bin', 'arrayBuffer'), password) }
     catch (e) { if (e.name !== 'OperationError') throw e; password = null; pw.set(null); $('lock').hidden = false; $('pwErr').hidden = false; return }
     const csv = st.csv ? decodeText(await decrypt(await get('data/csv.bin', 'arrayBuffer'), password)) : null;
+    TESIS = st.tesis ? JSON.parse(decodeText(await decrypt(await get('data/tesis.bin', 'arrayBuffer'), password))) : null;
     dataTime = new Date(st.actualizado);
     await loadData(xl, csv);
     stamp = st.actualizado;
@@ -1024,6 +1100,7 @@ const VIEWS = {
   flujos: ['scr-flu', 'Flujos y diversificación', 'Aportaciones y reparto de la cartera'],
   calculadora: ['scr-calc', 'Calculadora', 'Cuánto puede crecer tu patrimonio con aportaciones e interés compuesto'],
   plan: ['scr-plan', 'Plan', 'Pasos acordados de la estrategia y en qué punto está cada uno'],
+  tesis: ['scr-tesis', 'Tesis', 'Tus análisis de la carpeta INVEST y si cada empresa está en cartera'],
 };
 function showView() {
   const key = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard', [only, title, sub] = VIEWS[key];
@@ -1031,7 +1108,7 @@ function showView() {
   $('app').classList.toggle('solo', !!only);
   $('viewTitle').textContent = title; $('viewSub').textContent = sub;
   document.querySelectorAll('.side a').forEach(a => a.dataset.view === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  document.title = `${title} · Manau's Global Investment Hedge Fund`;
+  document.title = `${title} · Gerard Manau`;
   scrollTo(0, 0);
 }
 addEventListener('hashchange', showView);
