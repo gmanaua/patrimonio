@@ -293,7 +293,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
   </form>
 </div>
 <div id="empty"><p>Cargando…</p></div>
-<div class="head" id="head" hidden><h1 id="viewTitle">Dashboard</h1><p id="viewSub"></p></div>
+<div class="head" id="head" hidden><h1 id="viewTitle">Dashboard</h1></div>
 <main class="desk" id="app" hidden>
 
   <section class="screen" id="scr-pat" aria-label="Patrimonio">
@@ -550,19 +550,22 @@ const group = (pos, i) => { const m = new Map(); for (const p of pos) m.set(clas
 
 // thin segmented ring in the brand's slate / sand / green tones (never mixed with primary blue), largest slice first.
 // center: [value, label], or false for an empty middle (default: the largest slice); last: an item pinned to the end ("Resto")
-function ring(key, items, {center, last, logos} = {}) {
+// share for legends and centres: whole percent, with one decimal under 10 % so a small slice never reads 0 %
+const pctS = n => (n * 100).toLocaleString('es-ES', {maximumFractionDigits: n < 0.095 ? 1 : 0}) + '%';
+function ring(key, items, {center, last, logos, colors} = {}) {
   const sorted = [...items].sort((a, b) => b[1] - a[1]).concat(last ? [last] : []), total = sorted.reduce((s, [, v]) => s + v, 0);
+  const col = colors ? sorted.map(([n], i) => colors[n] || TONES[i]) : TONES;
   chart('d' + key, {
     type: 'doughnut',
-    data: {labels: sorted.map(i => i[0]), datasets: [{data: sorted.map(i => i[1]), backgroundColor: TONES, borderWidth: 0, spacing: 2, borderRadius: 2}]},
+    data: {labels: sorted.map(i => i[0]), datasets: [{data: sorted.map(i => i[1]), backgroundColor: col, borderWidth: 0, spacing: 2, borderRadius: 2}]},
     options: {maintainAspectRatio: false, animation: false, cutout: '74%', rotation: -90, plugins: {legend: {display: false},
       tooltip: {callbacks: {label: c => `${c.label}: ${eur(c.parsed)} (${pct(c.parsed / total)})`}}}},
   });
   const [n0, v0] = sorted[0], [cv, cl] = center || [v0 / total, n0];
-  $('c' + key).innerHTML = center === false ? '' : `<b>${pct(cv).replace(/,\d+/, '')}</b><small>${cl}</small>`;
+  $('c' + key).innerHTML = center === false ? '' : `<b>${pctS(cv)}</b><small>${cl}</small>`;
   // with logos, each named item gets its badge and the pinned "Resto" keeps a plain dot in its slice color
-  const mark = (n, i) => !logos ? '' : last && i === sorted.length - 1 ? '<i></i>' : badge(ticker({name: n}), {sm: true, color: TONES[i]});
-  $('l' + key).innerHTML = sorted.map(([n, v], i) => `<li style="--c:${TONES[i]}">${mark(n, i)}<span class="nm" title="${n}">${n}</span><span>${pct(v / total).replace(/,\d+/, '')}</span></li>`).join('');
+  const mark = (n, i) => !logos ? '' : last && i === sorted.length - 1 ? '<i></i>' : badge(ticker({name: n}), {sm: true, color: col[i]});
+  $('l' + key).innerHTML = sorted.map(([n, v], i) => `<li style="--c:${col[i]}">${mark(n, i)}<span class="nm" title="${n}">${n}</span><span>${pctS(v / total)}</span></li>`).join('');
 }
 
 /* Strategy agreed on 9 Nov 2026. Steps only, no amounts: this file is public, the euros stay in the encrypted data.
@@ -794,8 +797,10 @@ function drawCalc() {
         tooltip: {callbacks: {label: c => `${c.dataset.label}: ${eur(c.parsed.y)}`, footer: c => `Total: ${eur(rows[c[0].dataIndex].v)}`}}}}});
 }
 
+// Reparto por tipo: clear names and livelier colours than the tertiary tones of the other rings
+const MIX = {'R. VAR': ['Renta variable', '#3872FF'], 'CASH': ['Liquidez', '#1FB5C9'], 'MAT. PRIMAS': ['Oro', '#F2A93B'], 'R. FIJA': ['Renta fija', '#9B6BFF']};
 function drawDonut() {
-  ring('Rep', model.mix);
+  ring('Rep', model.mix.map(([n, v]) => [MIX[n]?.[0] || n, v]), {colors: Object.fromEntries(Object.values(MIX))});
 }
 
 function drawReturns() {
@@ -1106,7 +1111,7 @@ function showView() {
   const key = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard', [only, title, sub] = VIEWS[key];
   document.querySelectorAll('.screen').forEach(s => s.hidden = !!only && s.id !== only);
   $('app').classList.toggle('solo', !!only);
-  $('viewTitle').textContent = title; $('viewSub').textContent = sub;
+  $('viewTitle').textContent = title;
   document.querySelectorAll('.side a').forEach(a => a.dataset.view === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.title = `${title} · Gerard Manau`;
   scrollTo(0, 0);
