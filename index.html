@@ -2,7 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- installed on the home screen: own icon and name, full screen, with the blue band running under the status bar -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="iconos/icono-192.png">
+<link rel="apple-touch-icon" href="iconos/icono-180.png">
+<meta name="apple-mobile-web-app-title" content="Patrimonio">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3872FF">
 <title>Gerard Manau · Patrimonio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&display=swap" rel="stylesheet">
@@ -39,6 +48,8 @@
   --fill:#26282D;--thumb:#44474F;
   color-scheme:dark;
 }
+/* height of the top band, including the iPhone status bar when the page runs full screen (0 elsewhere) */
+:root{--sat:env(safe-area-inset-top,0px);--top:calc(56px + var(--sat))}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--bg)}
@@ -52,14 +63,14 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .btn.primary:hover{background:#2F63E6;color:var(--on-blue)}
 
 /* top band: brand */
-.top{position:sticky;top:0;z-index:6;height:56px;background:var(--blue);color:var(--on-blue);display:flex;align-items:center;gap:12px;padding:0 24px}
+.top{position:sticky;top:0;z-index:6;height:var(--top);background:var(--blue);color:var(--on-blue);display:flex;align-items:center;gap:12px;padding:var(--sat) max(24px,env(safe-area-inset-right)) 0 max(24px,env(safe-area-inset-left))}
 .top .brand{font:700 18px/1.2 "Inter Tight",Inter,sans-serif;margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* shell: left menu + content */
-.shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:calc(100vh - 56px)}
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:calc(100vh - var(--top));padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 .shell:has(#app[hidden]){grid-template-columns:minmax(0,1fr)}
 .shell:has(#app[hidden]) .side{display:none}
-.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);background:var(--card);border-right:1px solid var(--line);padding:20px 14px 16px}
+.side{position:sticky;top:var(--top);align-self:start;height:calc(100vh - var(--top));background:var(--card);border-right:1px solid var(--line);padding:20px 14px 16px}
 .side{display:flex;flex-direction:column}
 .side nav{display:grid;gap:2px}
 .side-foot{margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--line);display:grid;gap:10px}
@@ -122,11 +133,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 }
 @media (max-width:1680px){.desk{grid-template-columns:1fr}}
 @media (max-width:860px){
-  .top{padding:0 16px;gap:8px}
+  .top{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));gap:8px}
   .shell{grid-template-columns:minmax(0,1fr)}
   .side{display:none}
-  .head{padding:20px 16px 0}.desk{padding:16px 16px 96px}
-  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;z-index:5;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .head{padding:20px 16px 0}.desk{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;z-index:5;padding:6px max(4px,env(safe-area-inset-right)) max(6px,calc(env(safe-area-inset-bottom) - 6px)) max(4px,env(safe-area-inset-left));background:var(--card);border-top:1px solid var(--line)}
   .shell:has(#app[hidden]) .tabbar{display:none}
   .tabbar > *{display:grid;justify-items:center;gap:2px;padding:5px 0;border:0;border-radius:8px;background:none;color:var(--muted);font:500 11px/1.3 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
   .tabbar .ic{width:24px;height:24px}
@@ -301,7 +312,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 #lock p{margin:0;font-size:13px}
 #empty{padding:80px 16px;text-align:center;color:var(--muted)}
 /* lock screen stage: dark, grainy, with the particle brain (canvas) behind the form */
-#lock{position:relative;overflow:hidden;min-height:calc(100vh - 56px);place-items:center;padding:48px 16px;
+#lock{position:relative;overflow:hidden;min-height:calc(100dvh - var(--top));place-items:center;padding:48px 16px;
   background:#030303 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
   --card:rgba(18,18,20,.72);--line:#2A2C31;--ink:#F2F3F5;--muted:#A8AEBC;--shadow:none;color:var(--ink);color-scheme:dark}
 #lock canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1244,6 +1255,8 @@ syncHideBtn();
 if (!password) $('lock').hidden = false;
 refresh();
 setInterval(refresh, 60000);
+// timers sleep while the app is in the background: check for new data as soon as it comes back
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() });
 </script>
 <script>
 // Lock screen: a few wireframe tetrahedra drifting slowly in 3D (gold, violet, teal, gray), with a light mouse parallax.
