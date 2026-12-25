@@ -303,6 +303,17 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 @media (max-width:860px){.sheet{width:100%;max-width:100%;max-height:88dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.sheet[open]{animation:none}}
 
+/* touch screens: iOS zooms the page into any field with text under 16px, and stays zoomed */
+html{-webkit-text-size-adjust:100%}
+@media (pointer:coarse){input,select,.pt .filters select{font-size:16px}}
+
+/* Face ID */
+.face{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;margin-bottom:12px;padding:14px 0 4px;border-top:1px solid var(--line)}
+.face b{font-size:15px;font-weight:500}
+.face small{grid-column:1;color:var(--muted);font-size:12px}
+.face .btn{grid-column:2;grid-row:1/3;min-height:36px}
+.face[hidden],#faceBtn[hidden]{display:none}
+
 /* lock */
 #lock{display:grid;place-items:center;padding:96px 16px}
 #lockForm{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:28px;width:min(360px,100%);display:grid;gap:12px}
@@ -357,6 +368,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <input id="pw" type="password" autocomplete="current-password" required>
     <button class="btn primary" type="submit">Entrar</button>
     <p id="pwErr" class="dn" hidden>Contraseña incorrecta.</p>
+    <button class="btn" type="button" id="faceBtn" hidden>Entrar con Face ID</button>
   </form>
 </div>
 <div id="empty"><p>Cargando…</p></div>
@@ -435,6 +447,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <a href="#tesis" data-view="tesis"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/><path d="M9 12.5h6.5M9 16h4.5"/></svg><span>Tesis</span></a>
     <a href="#calculadora" data-view="calculadora"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span>Calculadora</span></a>
   </nav>
+  <div class="face" id="faceRow" hidden><b>Face ID</b><small id="faceMsg" role="status"></small><button type="button" class="btn" id="faceToggle">Activar</button></div>
 </dialog>
 <script>
 const $ = id => document.getElementById(id);
@@ -1168,6 +1181,38 @@ const pw = {
   set: v => { try { v ? localStorage.setItem(PW_STORE, v) : localStorage.removeItem(PW_STORE) } catch {} },
 };
 
+// Face ID: a passkey on the device yields a secret (WebAuthn PRF) only after the face check. The password is kept
+// encrypted with that secret instead of in the clear, so without the face there is nothing to read.
+const FACE_STORE = 'patrimonio-faceid';
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+const face = {
+  get: () => { try { return JSON.parse(localStorage.getItem(FACE_STORE)) } catch { return null } },
+  clear: () => { try { localStorage.removeItem(FACE_STORE) } catch {} },
+  // one request at a time: a new one, or typing the password, cancels whichever was still waiting
+  ctl: null, byFace: false,
+  signal() { face.ctl?.abort(); face.ctl = new AbortController(); return face.ctl.signal },
+  async secret(id, salt) {
+    const c = await navigator.credentials.get({signal: face.signal(), publicKey: {challenge: rnd(32), allowCredentials: [{type: 'public-key', id}], userVerification: 'required', extensions: {prf: {eval: {first: salt}}}}});
+    return c.getClientExtensionResults().prf?.results?.first;
+  },
+  key: raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']),
+  async enable() {
+    const salt = rnd(32), iv = rnd(12);
+    const c = await navigator.credentials.create({signal: face.signal(), publicKey: {challenge: rnd(32), rp: {name: 'Patrimonio'}, user: {id: rnd(16), name: 'Patrimonio', displayName: 'Patrimonio'},
+      pubKeyCredParams: [{type: 'public-key', alg: -7}, {type: 'public-key', alg: -257}], authenticatorSelection: {authenticatorAttachment: 'platform', residentKey: 'preferred', userVerification: 'required'}, extensions: {prf: {eval: {first: salt}}}}});
+    const raw = c.getClientExtensionResults().prf?.results?.first || await face.secret(c.rawId, salt);
+    if (!raw) throw new DOMException('PRF', 'NotSupportedError');
+    const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await face.key(raw), new TextEncoder().encode(password));
+    localStorage.setItem(FACE_STORE, JSON.stringify({id: b64(c.rawId), salt: b64(salt), iv: b64(iv), ct: b64(ct)}));
+    pw.set(null);
+  },
+  async unlock() {
+    const f = face.get(), raw = await face.secret(unb64(f.id), unb64(f.salt));
+    return new TextDecoder().decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(f.iv)}, await face.key(raw), unb64(f.ct)));
+  },
+};
+
 let stamp = '', password = pw.get();
 async function refresh() {
   if (!password) return;
@@ -1176,7 +1221,7 @@ async function refresh() {
     if (st.actualizado === stamp) return;
     let xl;
     try { xl = await decrypt(await get('data/excel.bin', 'arrayBuffer'), password) }
-    catch (e) { if (e.name !== 'OperationError') throw e; password = null; pw.set(null); $('lock').hidden = false; $('pwErr').hidden = false; return }
+    catch (e) { if (e.name !== 'OperationError') throw e; password = null; pw.set(null); if (face.byFace) { face.clear(); $('faceBtn').hidden = true } $('lock').hidden = false; $('pwErr').hidden = false; return }
     const csv = st.csv ? decodeText(await decrypt(await get('data/csv.bin', 'arrayBuffer'), password)) : null;
     TESIS = st.tesis ? JSON.parse(decodeText(await decrypt(await get('data/tesis.bin', 'arrayBuffer'), password))) : null;
     dataTime = new Date(st.actualizado);
@@ -1193,10 +1238,34 @@ async function refresh() {
 
 $('lockForm').onsubmit = e => {
   e.preventDefault();
-  password = $('pw').value; pw.set(password); $('pwErr').hidden = true; stamp = '';
+  face.ctl?.abort(); face.byFace = false;
+  password = $('pw').value; if (!face.get()) pw.set(password); $('pwErr').hidden = true; stamp = '';
   refresh();
 };
 $('logout').onclick = () => { pw.set(null); location.reload() };
+
+async function faceUnlock(auto) {
+  if (password) return;
+  try { const v = await face.unlock(); if (password) return; password = v; face.byFace = true; $('pwErr').hidden = true; stamp = ''; refresh() }
+  catch (e) { if (!auto && e.name !== 'AbortError') $('faceBtn').textContent = 'No se ha podido · Reintentar' }
+}
+$('faceBtn').onclick = () => faceUnlock(false);
+const syncFace = msg => {
+  const on = !!face.get();
+  $('faceToggle').textContent = on ? 'Desactivar' : 'Activar';
+  $('faceMsg').textContent = msg || (on ? 'Se pide al abrir y tras 5 minutos fuera' : 'Pide tu cara para abrir la app');
+};
+$('faceToggle').onclick = async () => {
+  if (!password) return;
+  $('faceToggle').disabled = true;
+  let msg;
+  try { if (face.get()) { face.clear(); pw.set(password) } else await face.enable() }
+  catch (e) { msg = e.name === 'NotSupportedError' ? 'Tu versión de iOS no lo permite (hace falta iOS 18 o posterior)' : 'No se ha activado. Vuelve a intentarlo' }
+  $('faceToggle').disabled = false;
+  syncFace(msg);
+};
+syncFace();
+window.PublicKeyCredential?.isUserVerifyingPlatformAuthenticatorAvailable?.().then(ok => { $('faceRow').hidden = !ok && !face.get() }).catch(() => {});
 const EYE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 const EYE_OFF = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4M6.2 7.3A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-.9"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/></svg>';
 const syncHideBtn = () => { const b = $('hideMoney'); b.setAttribute('aria-pressed', HIDE); b.innerHTML = HIDE ? EYE_OFF : EYE; b.title = HIDE ? 'Mostrar importes' : 'Ocultar importes' };
@@ -1253,10 +1322,18 @@ $('hideMoney').onclick = () => {
 };
 syncHideBtn();
 if (!password) $('lock').hidden = false;
+// the browser may refuse to ask without a tap: the button stays there for that
+if (!password && face.get()) { $('faceBtn').hidden = false; faceUnlock(true) }
 refresh();
 setInterval(refresh, 60000);
 // timers sleep while the app is in the background: check for new data as soon as it comes back
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() });
+// with Face ID on, more than 5 minutes away locks it again
+let left = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { left = Date.now(); return }
+  if (face.get() && password && left && Date.now() - left > 300000) return location.reload();
+  refresh();
+});
 </script>
 <script>
 // Lock screen: a few wireframe tetrahedra drifting slowly in 3D (gold, violet, teal, gray), with a light mouse parallax.
