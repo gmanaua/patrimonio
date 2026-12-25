@@ -425,7 +425,7 @@ function parseExcel(wb, held) {
   const find = label => g.find(r => r[0] === label);
   const total = find('TOTAL')[1], cash = find('CASH')[1], invested = find('INVERTIDO')[1];
   const mix = g.filter(r => typeof r[4] === 'string' && isNum(r[5]) && ['CASH', 'R. VAR', 'R. FIJA', 'MAT. PRIMAS'].includes(r[4])).map(r => [r[4], r[5]]);
-  const brokers = ['Trade Republic', 'MyInvestor', 'IBKR'].map(b => find(b)).filter(Boolean).map(r => [r[0], r[1]]);
+  const brokers = ['Trade Republic', 'MyInvestor', 'IBKR', 'Revolut'].map(b => find(b)).filter(Boolean).map(r => [r[0], r[1]]);
 
   // blocks: label + value, no cost column; positions: value + cost (col 4)
   const blocks = []; let i = g.indexOf(find('INVERTIDO')) + 1;
@@ -537,7 +537,7 @@ const LOGOS = {
   'Neuberger': 'neuberger.png', 'Robeco': 'robeco.png', 'MSCI EM': 'ishares.png', 'MSCI China': 'ishares.png', 'Oro': 'ishares.png',
   'IREN': 'iren.svg', 'UBER': 'uber.png', 'LAC': 'lithiumamericas.ico', 'BN': 'brookfield.png', 'NFLX': 'netflix.png', 'NVDA': 'nvidia.png',
   'AMP': 'amper.png', 'NXT': 'nextil.jpg',
-  'Trade Republic': 'traderepublic.png', 'MyInvestor': 'myinvestor.png', 'IBKR': 'ibkr.png',
+  'Trade Republic': 'traderepublic.png', 'MyInvestor': 'myinvestor.png', 'IBKR': 'ibkr.png', 'Revolut': 'revolut.png',
 };
 
 // "logo" badge: two-letter monogram on a soft tertiary tone (brokers on brand blue). No external logos:
@@ -931,7 +931,7 @@ function render(x, tx) {
     : age < 24 ? `<span class="pill ok">Sincronizado · ${dataTime.toLocaleString('es-ES', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})}</span>`
     : `<span class="pill wait">Hace ${Math.round(age / 24)} días</span>`;
   $('tbBrk').innerHTML = `<tr><th>Bróker</th><th class="r">Saldo</th><th class="r hm">Peso</th><th class="r">Estado</th></tr>` +
-    x.brokers.map(([n, v]) => `<tr><td><div class="ent">${badge(n, {broker: true})}<span><b>${n}</b><small>${all.filter(p => clasif(p, 4) === n).length} posiciones</small></span></div></td>
+    x.brokers.map(([n, v]) => `<tr><td><div class="ent">${badge(n, {broker: true})}<span><b>${n}</b><small>${(k => k ? k + ' posiciones' : 'Solo liquidez')(all.filter(p => clasif(p, 4) === n).length)}</small></span></div></td>
       <td class="r v">${eur(v)}</td><td class="r hm">${pct(v / brkTotal).replace(/,\d+/, '')}</td><td class="r">${fresh}</td></tr>`).join('');
 
   // ===== 2 · RENDIMIENTO =====
