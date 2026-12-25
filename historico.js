@@ -49,9 +49,11 @@ async function build(csvText, hasta) {
   async function cierres(simbolo) {
     const p1 = Math.floor(utc(desde) / 1000) - 12 * 86400, p2 = Math.floor(utc(hasta) / 1000) + 3 * 86400;
     try {
-      const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?interval=1d&period1=${p1}&period2=${p2}`, {headers: {'User-Agent': 'Mozilla/5.0'}});
+      const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(simbolo)}?interval=1d&period1=${p1}&period2=${p2}&events=split`, {headers: {'User-Agent': 'Mozilla/5.0'}});
       const r = (await res.json()).chart.result[0];
-      return r.timestamp.map((t, i) => [iso(new Date(t * 1000)), r.indicators.quote[0].close[i]]).filter((p) => typeof p[1] === 'number');
+      const serie = r.timestamp.map((t, i) => [iso(new Date(t * 1000)), r.indicators.quote[0].close[i]]).filter((p) => typeof p[1] === 'number');
+      serie.splits = Object.values(r.events?.splits || {}).map((x) => [iso(new Date(x.date * 1000)), x.numerator / x.denominator]);
+      return serie;
     } catch { return null; }
   }
 
@@ -62,6 +64,17 @@ async function build(csvText, hasta) {
   for (const a of activos) {
     px[a] = SIMBOLOS[a] ? await cierres(SIMBOLOS[a][0]) : null;
     if (!px[a]) avisos.push(`sin cotizaciones para "${a}", valorado al precio de su última operación`);
+  }
+  // Yahoo restates its whole history after a split or reverse split; PP keeps the old share count unless the split is
+  // recorded there too. A trade made before the split is restated only when that brings its price closer to Yahoo's close.
+  for (const o of ops) {
+    const c = o.precio && en(px[o.activo], o.fecha);
+    if (!c) continue;
+    for (const [dia, k] of px[o.activo].splits) {
+      if (o.fecha >= dia || Math.abs(Math.log(o.precio / k / c)) >= Math.abs(Math.log(o.precio / c))) continue;
+      o.tit *= k; o.precio /= k;
+      avisos.push(`split de "${o.activo}" del ${dia}: ajustada la operación del ${o.fecha}`);
+    }
   }
   const precio = (a, f) => {
     let p = en(px[a], f);
