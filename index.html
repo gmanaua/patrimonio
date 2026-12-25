@@ -18,6 +18,7 @@
   --up:#4A7D5B;--dn:#C9443A;--up-fill:#679C79;--dn-fill:#E5574B;
   --shadow:0 1px 2px rgba(17,17,17,.04),0 4px 16px rgba(17,17,17,.05);
   --t1:#676D7E;--t2:#B6AF9C;--t3:#AFD3BA;--t4:#A8AEBC;--t5:#679C79;--t6:#D8D3C5;--t7:#918A77;--t8:#DFE2EB;
+  --fill:#F0F1F5;--thumb:#fff;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){
@@ -26,6 +27,7 @@
   --up:#8CC29E;--dn:#F07B70;--up-fill:#679C79;--dn-fill:#E5574B;
   --shadow:none;
   --t1:#A8AEBC;--t2:#B6AF9C;--t3:#AFD3BA;--t4:#676D7E;--t5:#679C79;--t6:#D8D3C5;--t7:#918A77;--t8:#DFE2EB;
+  --fill:#26282D;--thumb:#44474F;
   color-scheme:dark;
 }}
 :root[data-theme=dark]{
@@ -34,6 +36,7 @@
   --up:#8CC29E;--dn:#F07B70;--up-fill:#679C79;--dn-fill:#E5574B;
   --shadow:none;
   --t1:#A8AEBC;--t2:#B6AF9C;--t3:#AFD3BA;--t4:#676D7E;--t5:#679C79;--t6:#D8D3C5;--t7:#918A77;--t8:#DFE2EB;
+  --fill:#26282D;--thumb:#44474F;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -53,24 +56,30 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .top .brand{font:700 18px/1.2 "Inter Tight",Inter,sans-serif;margin-right:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* shell: left menu + content */
-.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 56px)}
+.shell{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:calc(100vh - 56px)}
 .shell:has(#app[hidden]){grid-template-columns:minmax(0,1fr)}
 .shell:has(#app[hidden]) .side{display:none}
-.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);background:var(--card);border-right:1px solid var(--line);padding:20px 12px}
+.side{position:sticky;top:56px;align-self:start;height:calc(100vh - 56px);background:var(--card);border-right:1px solid var(--line);padding:20px 14px 16px}
 .side{display:flex;flex-direction:column}
 .side nav{display:grid;gap:2px}
 .side-foot{margin-top:auto;padding:12px 4px 0;border-top:1px solid var(--line);display:grid;gap:10px}
 .side-foot #status{color:var(--muted);font-size:12px}
-.side-foot .acts{display:flex;gap:6px}
-.side-foot .btn{padding:4px 10px;white-space:nowrap}
-.side-foot .btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on-blue)}
-.btn.icon{display:inline-grid;place-items:center;width:32px;height:30px;padding:0}
-.btn.icon svg{width:16px;height:16px}
-.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;position:relative}
-.side a svg{width:18px;height:18px;flex:none}
+.side-foot .acts{display:flex;align-items:center;gap:8px}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.side-foot .ic{width:18px;height:18px;display:block;margin:auto}
+/* theme picker: a thumb slides under the chosen icon */
+.themes{position:relative;flex:1;display:grid;grid-template-columns:repeat(3,1fr);min-width:108px;padding:3px;border-radius:11px;background:var(--fill)}
+.themes::before{content:"";position:absolute;inset:3px auto 3px 3px;width:calc((100% - 6px)/3);border-radius:8px;background:var(--thumb);box-shadow:0 1px 3px rgba(17,17,17,.16);transform:translateX(calc(var(--i,0)*100%));transition:transform .3s cubic-bezier(.32,.72,0,1)}
+.themes button{position:relative;height:30px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.themes button:hover,.themes button[aria-pressed=true]{color:var(--ink)}
+.round{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:var(--fill);color:var(--muted);cursor:pointer;transition:color .15s,background-color .15s}
+.round:hover{color:var(--ink)}
+.round[aria-pressed=true]{color:var(--blue-d);background:color-mix(in srgb,var(--blue) 16%,transparent)}
+@media (prefers-reduced-motion:reduce){.themes::before{transition:none}}
+.side a{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500;position:relative}
 .side a:hover{background:var(--bg);color:var(--ink)}
 .side a[aria-current=page]{color:var(--blue);background:color-mix(in srgb,var(--blue) 9%,transparent)}
-.side a[aria-current=page]::before{content:"";position:absolute;left:-12px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--blue)}
+.side a[aria-current=page]::before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--blue)}
 .side .sep{height:1px;background:var(--line);margin:8px 4px}
 .content{min-width:0}
 .head{max-width:1920px;margin:0 auto;padding:28px 24px 0}
@@ -115,14 +124,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 @media (max-width:860px){
   .top{padding:0 16px;gap:8px}
   .shell{grid-template-columns:minmax(0,1fr)}
-  .side{top:56px;z-index:5;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px 12px}
-  .side{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px}
-  .side nav{display:flex;overflow-x:auto;scrollbar-width:none;flex:1 1 100%;min-width:0}
-  .side-foot{margin:0 0 0 auto;padding:0;border:0}.side-foot #status{display:none}
-  .side a{white-space:nowrap;padding:7px 10px}
-  .side a svg,.side .sep{display:none}
-  .side a[aria-current=page]::before{display:none}
-  .head{padding:20px 16px 0}.desk{padding:16px 16px 32px}
+  .side{display:none}
+  .head{padding:20px 16px 0}.desk{padding:16px 16px 96px}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;z-index:5;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+  .shell:has(#app[hidden]) .tabbar{display:none}
+  .tabbar > *{display:grid;justify-items:center;gap:2px;padding:5px 0;border:0;border-radius:8px;background:none;color:var(--muted);font:500 11px/1.3 Inter,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+  .tabbar .ic{width:24px;height:24px}
+  .tabbar [aria-current=page]{color:var(--blue)}
 }
 @media (max-width:640px){.tiles{grid-template-columns:1fr}.w2,.w3,.w4,.w6{grid-column:1/-1}.desk.solo .tiles{grid-auto-rows:112px}}
 
@@ -240,6 +248,50 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 .panel.free .pb{padding:8px 8px 10px}
 @media (max-width:860px){.tbl .hm{display:none}}
 
+.tabbar{display:none}
+@media (max-width:860px){.tabbar{display:grid}}
+
+/* brokers on a phone: room for every row, without the status column (the data date is under "Más") */
+@media (max-width:640px){.panel.brk{grid-row:span 3;align-self:start}.brk .tbl :is(th,td):last-child{display:none}.tbl td:first-child{min-width:0}
+  #tbPos td,#tbPos th{padding-inline:6px}#tbPos td:first-child{max-width:165px}#tbPos :is(th,td):nth-child(4){display:none}.pt:has(.filters){flex-wrap:wrap}.pt:has(.filters) h2{width:100%}.pt .filters{margin:0 0 4px}
+  /* plan and theses: each row stacks, title and status on top and the text below */
+  :is(#tbPlan,#tbTesis),:is(#tbPlan,#tbTesis) tbody{display:block}:is(#tbPlan,#tbTesis) tr:has(th){display:none}
+  :is(#tbPlan,#tbTesis) tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:12px 8px;border-bottom:1px solid var(--line)}
+  :is(#tbPlan,#tbTesis) tr:last-child{border-bottom:0}:is(#tbPlan,#tbTesis) td{padding:0;border:0}
+  #tbTesis td:first-child{min-width:0;max-width:none}:is(#tbPlan,#tbTesis) td.wrap{grid-column:1/-1;grid-row:2;width:auto}#tbTesis td:last-child{display:none}
+}
+
+/* sheets: position detail and, on phones, "Más". Centred on a computer, from the bottom edge on a phone */
+.sheet{width:min(420px,calc(100vw - 32px));max-height:min(720px,calc(100dvh - 48px));overflow:auto;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 24px 64px rgba(17,17,17,.24)}
+.sheet::backdrop{background:rgba(17,17,17,.4)}
+.sheet[open]{animation:sheet .25s cubic-bezier(.32,.72,0,1)}
+@keyframes sheet{from{transform:translateY(16px)}}
+.sh-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.sh-head > :first-child{flex:1;min-width:0}
+.sh-head h2{margin:0;font:700 20px/1.2 "Inter Tight",Inter,sans-serif}
+.sh-l{display:block;color:var(--muted);font-size:12px}
+.sh-big{font:700 32px/1.2 "Inter Tight",Inter,sans-serif;margin-right:10px}
+.sheet .pill{vertical-align:7px}
+.sheet dl{margin:16px 0 0}
+.sheet dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line)}
+.sheet dt{color:var(--muted)}.sheet dd{margin:0;font-weight:500;text-align:right}
+.sheet h3{margin:0;padding:16px 0 10px;border-top:1px solid var(--line);font-size:14px;font-weight:500}
+.sheet h3 small{color:var(--muted);font-weight:400;font-size:12px}
+.sheet ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:13px}
+.sheet li{display:grid;grid-template-columns:1fr auto;gap:5px}
+.sheet li i{grid-column:1/-1;height:5px;border-radius:3px;background:var(--grid);overflow:hidden}
+.sheet li u{display:block;height:100%;border-radius:3px;background:var(--blue)}
+.sheet nav{display:grid;margin-bottom:12px}
+.sheet nav a{display:flex;align-items:center;gap:14px;min-height:50px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px;font-weight:500}
+.sheet nav a .ic{color:var(--muted)}
+.sheet nav a[aria-current=page],.sheet nav a[aria-current=page] .ic{color:var(--blue)}
+.tbl tr.go{cursor:pointer}
+.tbl tr.go:hover td{background:color-mix(in srgb,var(--blue) 5%,transparent)}
+.tbl .open{all:unset;display:block;max-width:100%;cursor:pointer;border-radius:6px}
+.tbl .open:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+@media (max-width:860px){.sheet{width:100%;max-width:100%;max-height:88dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){.sheet[open]{animation:none}}
+
 /* lock */
 #lock{display:grid;place-items:center;padding:96px 16px}
 #lockForm{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:28px;width:min(360px,100%);display:grid;gap:12px}
@@ -263,22 +315,26 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 <div class="shell">
 <aside class="side">
   <nav aria-label="Vistas">
-    <a href="#dashboard" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+    <a href="#dashboard" data-view="dashboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.8V19h12V9.8"/></svg>Dashboard</a>
     <div class="sep"></div>
-    <a href="#patrimonio" data-view="patrimonio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h16v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5z"/><path d="M8.5 8.5V6a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 6v2.5"/><path d="M4 13h16"/></svg>Patrimonio</a>
-    <a href="#rendimiento" data-view="rendimiento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 17l5.5-5.5 4 4L20.5 8"/><path d="M15 8h5.5v5.5"/></svg>Rendimiento</a>
-    <a href="#posiciones" data-view="posiciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 3.5v17M12 12h8.5"/></svg>Posiciones</a>
-    <a href="#flujos" data-view="flujos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>Flujos y diversificación</a>
-    <a href="#plan" data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><path d="M3.5 6.5l1.5 1.5 2.5-3"/><path d="M3.5 12l1.5 1.5 2.5-3"/><circle cx="5" cy="17.5" r="1.2"/></svg>Plan</a>
-    <a href="#tesis" data-view="tesis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5h10.5L19 8v11.5H5z"/><path d="M15 4.5V8.5h4"/><path d="M8.5 12h7M8.5 15.5h5"/></svg>Tesis</a>
-    <a href="#calculadora" data-view="calculadora"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 15.5h.01M12 15.5h.01M15 15.5h.01"/></svg>Calculadora</a>
+    <a href="#patrimonio" data-view="patrimonio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 8V6.5a2 2 0 0 0-2-2H6A2.5 2.5 0 0 0 3.5 7v10A2.5 2.5 0 0 0 6 19.5h12a2.5 2.5 0 0 0 2.5-2.5v-6.5A2.5 2.5 0 0 0 18 8H6"/><path d="M16.5 13.75h.01" stroke-width="2.6"/></svg>Patrimonio</a>
+    <a href="#rendimiento" data-view="rendimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17l5.5-5.5 4 4L20.5 8"/><path d="M15 8h5.5v5.5"/></svg>Rendimiento</a>
+    <a href="#posiciones" data-view="posiciones"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M8.5 7.5V6.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1"/><path d="M3.5 12.5h17"/></svg>Posiciones</a>
+    <a href="#flujos" data-view="flujos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15.5 3.9a8.5 8.5 0 0 1 4.6 4.6h-4.6z"/></svg>Flujos y diversificación</a>
+    <a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 6.5h10M10.5 12h10M10.5 17.5h10"/><path d="M3.5 6.5L5 8l2.5-3M3.5 12L5 13.5l2.5-3"/><circle cx="5.3" cy="17.5" r="1.3"/></svg>Plan</a>
+    <a href="#tesis" data-view="tesis"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/><path d="M9 12.5h6.5M9 16h4.5"/></svg>Tesis</a>
+    <a href="#calculadora" data-view="calculadora"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg>Calculadora</a>
   </nav>
   <div class="side-foot">
     <span id="status">Cargando…</span>
     <div class="acts">
-      <button class="btn icon" id="themeBtn" type="button"></button>
-      <button class="btn" id="hideMoney" type="button" aria-pressed="false" title="Ocultar o mostrar las cifras en euros">Ocultar €</button>
-      <button class="btn" id="logout" type="button">Salir</button>
+      <div class="themes" id="themes" role="group" aria-label="Tema">
+        <button type="button" data-t="auto" title="Tema del dispositivo" aria-label="Tema del dispositivo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+        <button type="button" data-t="light" title="Tema claro" aria-label="Tema claro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1"/></svg></button>
+        <button type="button" data-t="dark" title="Tema oscuro" aria-label="Tema oscuro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+      </div>
+      <button class="round" id="hideMoney" type="button" aria-pressed="false" aria-label="Ocultar importes"></button>
+      <button class="round" id="logout" type="button" title="Salir" aria-label="Salir"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></button>
     </div>
   </div>
 </aside>
@@ -303,7 +359,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       <article class="panel w4 h2"><div class="pt"><h2>Reparto por tipo</h2></div><div class="pb"><div class="donut"><div class="ring"><canvas id="dRep"></canvas><span id="cRep"></span></div><ul class="legend" id="lRep"></ul></div></div></article>
       <article class="panel w6 h3"><div class="pt"><h2>Patrimonio a fin de mes · * en curso</h2></div><div class="pb chart"><canvas id="chPatM"></canvas></div></article>
       <article class="panel w6 h2"><div class="pt"><h2>Peso real frente al objetivo · sobre lo invertido</h2></div><div class="pb"><div class="goal" id="goal"></div></div></article>
-      <article class="panel w6 h2 detail"><div class="pt"><h2>Brókers</h2></div><div class="pb"><table class="tbl" id="tbBrk"></table></div></article>
+      <article class="panel w6 h2 detail brk"><div class="pt"><h2>Brókers</h2></div><div class="pb"><table class="tbl" id="tbBrk"></table></div></article>
     </div>
   </section>
 
@@ -350,13 +406,34 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
 </main>
 </div>
+<!-- phones: the four main views at the thumb, the rest and the controls under "Más" -->
+<nav class="tabbar" aria-label="Vistas">
+  <a href="#dashboard" data-view="dashboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.8V19h12V9.8"/></svg><span>Inicio</span></a>
+  <a href="#patrimonio" data-view="patrimonio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 8V6.5a2 2 0 0 0-2-2H6A2.5 2.5 0 0 0 3.5 7v10A2.5 2.5 0 0 0 6 19.5h12a2.5 2.5 0 0 0 2.5-2.5v-6.5A2.5 2.5 0 0 0 18 8H6"/><path d="M16.5 13.75h.01" stroke-width="2.6"/></svg><span>Patrimonio</span></a>
+  <a href="#rendimiento" data-view="rendimiento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17l5.5-5.5 4 4L20.5 8"/><path d="M15 8h5.5v5.5"/></svg><span>Rendimiento</span></a>
+  <a href="#posiciones" data-view="posiciones"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M8.5 7.5V6.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1"/><path d="M3.5 12.5h17"/></svg><span>Posiciones</span></a>
+  <button type="button" id="moreBtn" aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/></svg><span>Más</span></button>
+</nav>
 </div>
+<dialog class="sheet" id="posSheet" aria-label="Detalle de la posición"></dialog>
+<dialog class="sheet" id="moreSheet" aria-label="Más vistas y ajustes">
+  <div class="sh-head"><h2>Más</h2><button type="button" class="round" data-close aria-label="Cerrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
+  <nav aria-label="Más vistas">
+    <a href="#flujos" data-view="flujos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15.5 3.9a8.5 8.5 0 0 1 4.6 4.6h-4.6z"/></svg><span>Flujos y diversificación</span></a>
+    <a href="#plan" data-view="plan"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 6.5h10M10.5 12h10M10.5 17.5h10"/><path d="M3.5 6.5L5 8l2.5-3M3.5 12L5 13.5l2.5-3"/><circle cx="5.3" cy="17.5" r="1.3"/></svg><span>Plan</span></a>
+    <a href="#tesis" data-view="tesis"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8.5L19 8v12.5H6z"/><path d="M14.5 3.5V8H19"/><path d="M9 12.5h6.5M9 16h4.5"/></svg><span>Tesis</span></a>
+    <a href="#calculadora" data-view="calculadora"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/></svg><span>Calculadora</span></a>
+  </nav>
+</dialog>
 <script>
 const $ = id => document.getElementById(id);
 // every euro figure goes through eur(), so masking here hides them all (tables, lists, axes, tooltips)
 let HIDE = false;
 try { HIDE = localStorage.getItem('patrimonio-ocultar') === '1' } catch {}
 const eur = n => n == null || isNaN(n) ? '—' : HIDE ? '••••• €' : n.toLocaleString('es-ES', {style: 'currency', currency: 'EUR', useGrouping: 'always'});
+// chart axes: round amounts, no cents
+const eur0 = n => HIDE ? '••••• €' : n.toLocaleString('es-ES', {maximumFractionDigits: 0, useGrouping: 'always'}) + ' €';
+const axisFmt = f => f === eur ? eur0 : f;
 const pct = n => n == null || isNaN(n) ? '—' : (n * 100).toLocaleString('es-ES', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '%';
 const cls = n => n > 0 ? 'up' : n < 0 ? 'dn' : '';
 const sign = (n, f) => `<span class="${cls(n)}">${n > 0 ? '+' : ''}${f(n)}</span>`;
@@ -471,7 +548,7 @@ function chart(id, config) {
 const base = (fmt, scales = {}) => ({
   maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
   plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => (c.dataset.label ? c.dataset.label + ': ' : '') + fmt(c.parsed.y)}}},
-  scales: {x: {grid: {display: false}, border: {display: false}, ticks: {maxTicksLimit: 10, maxRotation: 0}}, y: {border: {display: false}, ticks: {callback: fmt, maxTicksLimit: 6}}, ...scales},
+  scales: {x: {grid: {display: false}, border: {display: false}, ticks: {maxTicksLimit: 10, maxRotation: 0}}, y: {border: {display: false}, ticks: {callback: v => axisFmt(fmt)(v), maxTicksLimit: 6}}, ...scales},
 });
 // x axis of a weekly series labelled by month ("mar 25"), like the monthly bar charts: a label at the first week of
 // a month, every few months so about 8 show; the tooltip keeps the full date
@@ -689,7 +766,7 @@ function drawPosTable(rows) {
     const on = k === posSort.key, arrow = on ? (posSort.dir > 0 ? '↑' : '↓') : '↕';
     return `<th class="${c}"${on ? ` aria-sort="${posSort.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-k="${k}" class="${on ? 'on' : ''}">${h}<span aria-hidden="true">${arrow}</span></button></th>`;
   }).join('');
-  $('tbPos').innerHTML = `<tr>${head}</tr>` + sorted.map(p => `<tr><td>${ent(ticker(p), p.name, `${ticker(p)} · ${cap(p.block)}`)}</td>
+  $('tbPos').innerHTML = `<tr>${head}</tr>` + sorted.map(p => `<tr class="go" data-pos="${p.name.replace(/"/g, '&quot;')}"><td><button type="button" class="open" aria-haspopup="dialog">${ent(ticker(p), p.name, `${ticker(p)} · ${cap(p.block)}`)}</button></td>
       <td class="hm">${clasif(p, 4)}</td><td class="hm">${clasif(p, 0)}</td>
       <td class="r">${pct(p.weight).replace(/,\d+/, '')}</td><td class="r v">${eur(p.value)}</td>
       <td class="r hm ${cls(p.pnl)}">${ppEur(p.pnl)}</td>
@@ -698,12 +775,30 @@ function drawPosTable(rows) {
 }
 // one listener on the table: text columns start A→Z, numbers start largest first
 $('tbPos').onclick = e => {
+  const row = e.target.closest('tr[data-pos]'); if (row) return openPos(row.dataset.pos);
   const b = e.target.closest('th button'); if (!b) return;
   const k = b.dataset.k, text = POS_COLS.find(c => c[0] === k)[4];
   posSort = k === posSort.key ? {key: k, dir: -posSort.dir} : {key: k, dir: text ? 1 : -1};
   try { localStorage.setItem('patrimonio-orden', JSON.stringify(posSort)) } catch {}
   drawPosTable();
 };
+
+// ---------- position sheet: opened from the table row or from its tile in the map ----------
+function openPos(name) {
+  const p = posRows.find(q => q.name === name); if (!p) return;
+  const pp = v => strip(sign(v, pct)), cur = clasif(p, 2);
+  const cs = Object.entries(EXPO[ticker(p)] || {}).sort((a, b) => b[1] - a[1]).slice(0, 5), top = cs[0]?.[1];
+  const kv = [['Pagaste', eur(p.cost)], ['Vale ahora', eur(p.value)], ['Peso en lo invertido', pct(p.value / model.invested)], ['Peso en tu patrimonio', pct(p.value / model.total)],
+    ['Bróker', clasif(p, 4)], ['Cotiza en', {EUR: 'Euros', USD: 'Dólares'}[cur] || cur]];
+  $('posSheet').innerHTML = `<div class="sh-head">${ent(ticker(p), p.name, `${ticker(p)} · ${clasif(p, 0)}`)}<button type="button" class="round" data-close aria-label="Cerrar">${CLOSE}</button></div>
+    <span class="sh-l">Ganancia sin vender</span><b class="sh-big ${cls(p.pnl)}">${strip(sign(p.pnl, eur))}</b><span class="pill ${p.ret >= 0 ? 'ok' : 'ko'}">${pp(p.ret)}</span>
+    <dl>${kv.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+    ${cs.length ? `<h3>${cs.length > 1 ? 'Países principales' : 'País'} <small>aproximado</small></h3><ul>${cs.map(([c, w]) => `<li><span>${ES_NAME[c] || c}</span><span>${pctS(w)}</span><i><u style="width:${w / top * 100}%"></u></i></li>`).join('')}</ul>` : ''}`;
+  $('posSheet').showModal();
+}
+const CLOSE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+// both sheets close from the X, a link or a click outside
+document.querySelectorAll('dialog.sheet').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close],a')) d.close() }));
 
 // ---------- exposure by country (approximate look-through) ----------
 /* How each position spreads across countries. Funds use rounded index / typical weights (MSCI World, MSCI EM,
@@ -970,7 +1065,9 @@ function render(x, tx) {
         overflow: 'hidden', // a tile too small for its label shows no label (the tooltip still has it)
         // narrow tiles show just the ticker; wide ones add P&L and weight
         formatter: c => c.raw.w < 96 || c.raw.h < 40 ? ticker(c.raw._data) : [ticker(c.raw._data), `${pp(c.raw._data.ret)} · ${pct(c.raw._data.weight).replace(/,\d+/, '')}`]}}]},
-    options: {maintainAspectRatio: false, animation: false, plugins: {legend: {display: false},
+    options: {maintainAspectRatio: false, animation: false,
+      onClick: (e, els) => { const d = els[0]?.element.$context?.raw?._data; if (d) openPos(d.name) },
+      onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : '' }, plugins: {legend: {display: false},
       tooltip: {callbacks: {title: c => c[0].raw._data.name, label: c => `Peso ${pct(c.raw._data.weight)} · P&L ${pp(c.raw._data.ret)} (${eur(c.raw._data.pnl)})`}}}},
   });
   drawPosTable(all);
@@ -1002,7 +1099,7 @@ function render(x, tx) {
   chart('chFlow', {data: {labels: keys.map(kl), datasets: [
       {type: 'bar', label: 'Neto del mes', data: net, backgroundColor: net.map(v => v >= 0 ? C.blue : C.dn), borderRadius: 3, yAxisID: 'y'},
       {type: 'line', label: 'Acumulado', data: cum, borderColor: C.ink, pointRadius: 0, borderWidth: 1.5, tension: .3, yAxisID: 'y1'}]},
-    options: {...base(eur, {y1: {position: 'right', grid: {display: false}, ticks: {callback: eur, maxTicksLimit: 6}}}),
+    options: {...base(eur, {y1: {position: 'right', grid: {display: false}, ticks: {callback: v => eur0(v), maxTicksLimit: 6}}}),
       plugins: {legend: {display: true, position: 'top', align: 'end', labels: {boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle'}}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${eur(c.parsed.y)}`}}}}});
 }
 
@@ -1089,24 +1186,24 @@ $('lockForm').onsubmit = e => {
   refresh();
 };
 $('logout').onclick = () => { pw.set(null); location.reload() };
-const syncHideBtn = () => { $('hideMoney').setAttribute('aria-pressed', HIDE); $('hideMoney').textContent = HIDE ? 'Mostrar €' : 'Ocultar €' };
+const EYE = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
+const EYE_OFF = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16"/><path d="M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.7 3.4M6.2 7.3A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-.9"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/></svg>';
+const syncHideBtn = () => { const b = $('hideMoney'); b.setAttribute('aria-pressed', HIDE); b.innerHTML = HIDE ? EYE_OFF : EYE; b.title = HIDE ? 'Mostrar importes' : 'Ocultar importes' };
 
-// ---------- light / dark: your choice is remembered; until you pick one it follows the system ----------
+// ---------- theme: follow the device (nothing stored), or light / dark by choice ----------
 const THEME_STORE = 'patrimonio-tema', darkMQ = matchMedia('(prefers-color-scheme: dark)');
-const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>';
-const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
-const isDark = () => (document.documentElement.dataset.theme || (darkMQ.matches ? 'dark' : 'light')) === 'dark';
 function applyTheme(t) {
-  if (t) document.documentElement.dataset.theme = t;
-  const dark = isDark(), label = dark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro';
-  $('themeBtn').innerHTML = dark ? SUN : MOON;
-  $('themeBtn').title = label; $('themeBtn').setAttribute('aria-label', label);
+  if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  else { t = 'auto'; delete document.documentElement.dataset.theme }
+  const bs = [...$('themes').children];
+  bs.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+  $('themes').style.setProperty('--i', bs.findIndex(b => b.dataset.t === t));
   theme(); if (model) render(model, txs);
 }
 try { applyTheme(localStorage.getItem(THEME_STORE)) } catch { applyTheme() }
-$('themeBtn').onclick = () => {
-  const t = isDark() ? 'light' : 'dark';
-  try { localStorage.setItem(THEME_STORE, t) } catch {}
+$('themes').onclick = e => {
+  const t = e.target.closest('button')?.dataset.t; if (!t) return;
+  try { t === 'auto' ? localStorage.removeItem(THEME_STORE) : localStorage.setItem(THEME_STORE, t) } catch {}
   applyTheme(t);
 };
 darkMQ.addEventListener('change', () => { if (!document.documentElement.dataset.theme) applyTheme() });
@@ -1127,10 +1224,14 @@ function showView() {
   document.querySelectorAll('.screen').forEach(s => s.hidden = !!only && s.id !== only);
   $('app').classList.toggle('solo', !!only);
   $('viewTitle').textContent = title;
-  document.querySelectorAll('.side a').forEach(a => a.dataset.view === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('.side a,.tabbar a,#moreSheet a').forEach(a => a.dataset.view === key ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (document.querySelector('.tabbar a[aria-current]')) $('moreBtn').removeAttribute('aria-current'); else $('moreBtn').setAttribute('aria-current', 'page');
   document.title = `${title} · Gerard Manau`;
   scrollTo(0, 0);
 }
+// the controls are one single block: it moves into the sheet while it is open and goes back to the menu after
+$('moreBtn').onclick = () => { $('moreSheet').append(document.querySelector('.side-foot')); $('moreSheet').showModal() };
+$('moreSheet').addEventListener('close', () => document.querySelector('.side').append(document.querySelector('.side-foot')));
 addEventListener('hashchange', showView);
 showView();
 $('hideMoney').onclick = () => {
